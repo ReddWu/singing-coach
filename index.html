@@ -8,41 +8,41 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /*
-VOICE: 安静、克制、专业的声音工作室，像一位不打扰你的老师
-IDEA: 一张会动的卷帘谱：目标音是灰色谱条，你的声音是一条渐变色的线
-PICTURE: 大幅白色卷帘谱画布占首屏，人声线是唯一的彩色
-COLOUR and TYPE: 白底黑字、浅灰描边；唯一强调色是橙粉蓝渐变（声音）；Inter + Noto Sans SC
-LAYOUT: 极简顶栏 → 大画布 + 右侧实时音准卡 → 胶囊按钮控制条 → 成绩与教练建议
+VOICE: 一间木顶的老厂房排练室：暖、安静、有结构感
+IDEA: 蜂蜜色松木天花板 + 斜穿的黑钢梁 + 红砖 + 百叶窗透进的冷天光；卷帘谱的横条就是百叶窗
+PICTURE: 暖奶油色画布上，松木色谱条是该唱的音，你的声音是一道天光蓝（唱准）或砖红（跑调）
+COLOUR and TYPE: 底色松木奶油 #FBF5EC，文字与按钮黑钢 #1E1B18，主强调蜂蜜松木 #B8783A，次强调砖红 #7A3B2E，天光蓝 #8DB7D6/#3C7DB0；Inter + Noto Sans SC
+LAYOUT: 极简顶栏 → 大画布 + 右侧实时音准卡 → 胶囊按钮控制条 → 键盘钢琴 → 成绩与教练建议
 */
-:root{color-scheme:light;--bg:#fff;--panel:#fff;--soft:#f5f5f4;--line:#e7e5e4;--ink:#0c0a09;--mute:#78716c;--ok:#16a34a;--mid:#d97706;--bad:#e11d48;--grad:linear-gradient(90deg,#ff8a4c,#ff4fa3 50%,#5b8cff)}
+:root{color-scheme:light;--bg:#FBF5EC;--panel:#FFFBF5;--soft:#F3E7D6;--line:#E6D5BF;--ink:#1E1B18;--mute:#7A6A5A;--ok:#3C7DB0;--mid:#B8783A;--bad:#A4513C;--grad:linear-gradient(90deg,#B8783A,#7A3B2E 50%,#8DB7D6)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,"Noto Sans SC",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:18px max(4vw,16px)}
 h1{font:600 20px/1 Inter,"Noto Sans SC";margin:0;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
-h1::before{content:"";width:22px;height:22px;border-radius:50%;background:conic-gradient(from 200deg,#ff8a4c,#ff4fa3,#5b8cff,#ff8a4c);box-shadow:inset 0 0 0 5px #fff8}
+h1::before{content:"";width:22px;height:22px;border-radius:50%;background:conic-gradient(from 200deg,#B8783A,#7A3B2E,#8DB7D6,#B8783A);box-shadow:inset 0 0 0 5px #fff8}
 h1 small{font-weight:400;font-size:14px;color:var(--mute)}
 .song{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
 #title{font-weight:500;margin-right:6px}
-button,select,input[type=number]{font:inherit;font-size:14px;font-weight:500;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;min-height:40px;padding:6px 16px}
+button,select,input[type=number]{font:inherit;font-size:14px;font-weight:500;color:var(--ink);background:#FFFBF5;border:1px solid var(--line);border-radius:999px;min-height:40px;padding:6px 16px}
 select{padding-right:10px}
 button{cursor:pointer;transition:background .15s,border-color .15s}button:hover{background:var(--soft)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-button.primary{background:var(--ink);border-color:var(--ink);color:#fff;padding:8px 24px}button.primary:hover{background:#292524}
+button.primary{background:var(--ink);border-color:var(--ink);color:#fff;padding:8px 24px}button.primary:hover{background:#34302B}
 button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 input[type=number]{width:64px;border-radius:12px;text-align:center}
 label.file{display:inline-flex;align-items:center;cursor:pointer;background:var(--ink);color:#fff;font-weight:500;font-size:14px;border-radius:999px;min-height:40px;padding:6px 18px}
 label.file input{display:none}
 main{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;padding:6px max(4vw,16px) 16px}
-.stage{position:relative;height:min(58vh,560px);min-height:320px;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 1px 2px #0000000a,0 8px 30px #0000000d}
+.stage{position:relative;height:min(58vh,560px);min-height:320px;background:#FFFCF7;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 1px 2px #0000000a,0 8px 30px #0000000d}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#drop{position:absolute;inset:0;display:none;place-items:center;background:#ffffffe6;font-size:18px;border:2px dashed var(--ink);border-radius:20px}
+#drop{position:absolute;inset:0;display:none;place-items:center;background:#FBF5ECe6;font-size:18px;border:2px dashed var(--ink);border-radius:20px}
 #count{position:absolute;inset:0;display:none;place-items:center;font:600 120px/1 Inter;color:var(--ink);pointer-events:none}
 .side{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
 .card h3{margin:0 0 10px;font-size:13px;color:var(--mute);font-weight:500}
 .big{display:flex;align-items:baseline;gap:10px}
 .big b{font:500 44px/1 Inter;letter-spacing:-.03em}.big span{color:var(--mute);font-size:14px}
-.meter{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,#fecdd3,#fde68a 30%,#bbf7d0 45% 55%,#fde68a 70%,#fecdd3);margin:16px 0 6px}
+.meter{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,#E2B1A3,#EFD9B5 30%,#BFD6E6 45% 55%,#EFD9B5 70%,#E2B1A3);margin:16px 0 6px}
 .meter i{position:absolute;top:-6px;width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 1px 4px #0003;left:50%;transform:translateX(-9px);transition:left .08s}
 .meter.off i{opacity:.15}
 .scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
@@ -67,16 +67,16 @@ input[type=range]{accent-color:var(--ink);width:110px}
 .ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;color:var(--mute);font-size:13px}
 .ph b{color:var(--ink);font-weight:500}
 #piano{position:relative;display:flex;height:150px;border:1px solid var(--line);border-radius:16px;overflow:hidden;user-select:none;touch-action:none}
-#piano .w{flex:1;border-right:1px solid var(--line);background:#fff;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:8px;font-size:11px;color:#a8a29e;cursor:pointer}
+#piano .w{flex:1;border-right:1px solid var(--line);background:#FFFCF7;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:8px;font-size:11px;color:#A8957F;cursor:pointer}
 #piano .w:last-child{border-right:0}
-#piano .b{position:absolute;top:0;height:60%;background:#1c1917;border-radius:0 0 6px 6px;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:10px;color:#a8a29e;cursor:pointer}
+#piano .b{position:absolute;top:0;height:60%;background:#1E1B18;border-radius:0 0 6px 6px;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:10px;color:#A8957F;cursor:pointer}
 #piano .w kbd,#piano .b kbd{font:600 12px Inter;color:var(--ink);margin-bottom:2px}#piano .b kbd{color:#fff}
-#piano .tgt{background:linear-gradient(180deg,#fff,#ffd6ea)}#piano .b.tgt{background:linear-gradient(180deg,#1c1917,#ff4fa3)}
-#piano .down{background:#0c0a09!important;color:#fff}#piano .down kbd{color:#fff}#piano .b.down{background:#ff4fa3!important}
-#omr{position:absolute;inset:0;display:none;place-items:center;background:#ffffffeb;z-index:5}
+#piano .tgt{background:linear-gradient(180deg,#F1D9B5,#D9A464)}#piano .b.tgt{background:linear-gradient(180deg,#1E1B18,#B8783A)}
+#piano .down{background:#1E1B18!important;color:#fff}#piano .down kbd{color:#fff}#piano .b.down{background:#7A3B2E!important}
+#omr{position:absolute;inset:0;display:none;place-items:center;background:#FBF5ECeb;z-index:5}
 .ob{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:440px;text-align:center;padding:20px}
-.ob b{font-size:20px;font-weight:600}.ob span{color:var(--mute)}.ob small{color:#a8a29e;font-size:12px;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.spin{width:44px;height:44px;border-radius:50%;background:conic-gradient(#ff8a4c,#ff4fa3,#5b8cff,#ff8a4c);-webkit-mask:radial-gradient(circle,transparent 15px,#000 16px);animation:sp 1s linear infinite}
+.ob b{font-size:20px;font-weight:600}.ob span{color:var(--mute)}.ob small{color:#A8957F;font-size:12px;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spin{width:44px;height:44px;border-radius:50%;background:conic-gradient(#B8783A,#7A3B2E,#8DB7D6,#B8783A);-webkit-mask:radial-gradient(circle,transparent 15px,#000 16px);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(1turn)}}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;flex-wrap:wrap}.side .card{flex:1 1 220px}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
@@ -150,7 +150,7 @@ input[type=range]{accent-color:var(--ink);width:110px}
 <section class="pianowrap">
   <div class="ph"><b>键盘钢琴</b>用电脑键盘弹：A S D F G H J K L ; 是白键，W E T Y U O P 是黑键；Z / X 切换八度
     <button id="kbDn" aria-label="键盘低八度">‹</button><span class="val" id="kbOct">C4</span><button id="kbUp" aria-label="键盘高八度">›</button>
-    <span>粉色键 = 现在该唱的音（已含移调）</span></div>
+    <span>蜂蜜色键 = 现在该唱的音（已含移调）</span></div>
   <div id="piano"></div>
 </section>
 <p class="hint">建议戴耳机唱，避免麦克风收到伴奏。空格键开始/停止；停下时可以用滚轮或拖动浏览谱子。可以直接导入五线谱的 PDF 或照片，本地自动识谱（印刷谱效果最好，手写谱不行）。</p>
@@ -477,7 +477,7 @@ function finish(){
   const h=S.history;$('hist').textContent=h.length>1?`练习记录：${h.join(' → ')}${h[h.length-1]>h[h.length-2]?'，进步了！':''}`:'';
   $('result').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-const col=v=>v>=.75?'#86efac':v>=.45?'#fcd34d':'#fda4af';
+const col=v=>v>=.75?'#BFD6E6':v>=.45?'#E9C99A':'#E2B1A3';
 
 // ---------- drawing ----------
 const cv=$('cv'),g=cv.getContext('2d');let W=0,H=0;
@@ -489,30 +489,30 @@ function draw(cur,live){
   if(live&&live.m){const lm=$('fold').checked&&cur.t?fold(live.m,cur.t):live.m;if(lm<lo)lo=Math.floor(lm)-1;if(lm>hi)hi=Math.ceil(lm)+1;lo=Math.max(lo,ms.reduce((a,b)=>Math.min(a,b))-14);hi=Math.min(hi,ms.reduce((a,b)=>Math.max(a,b))+14)}
   const gut=46,rows=hi-lo+1,rh=H/rows,vb=W<600?8:W<1000?12:16,ppb=(W-gut)/vb,nowX=gut+(W-gut)*.28;
   const X=b=>nowX+(b-cur.b)*ppb,Y=m=>H-(m-lo+.5)*rh;
-  for(let m=lo;m<=hi;m++){const pc=((m%12)+12)%12;if([1,3,6,8,10].includes(pc)){g.fillStyle='#fafaf9';g.fillRect(gut,Y(m)-rh/2,W,rh)}
-    if(pc===0||rh>16){g.fillStyle=pc===0?'#0c0a09':'#a8a29e';g.font=(pc===0?'600 ':'')+'12px Inter, Noto Sans SC';g.textBaseline='middle';g.fillText(nName(m),6,Y(m))}
-    if(pc===0){g.strokeStyle='#e7e5e4';g.beginPath();g.moveTo(gut,Y(m)+rh/2);g.lineTo(W,Y(m)+rh/2);g.stroke()}}
+  for(let m=lo;m<=hi;m++){const pc=((m%12)+12)%12;if([1,3,6,8,10].includes(pc)){g.fillStyle='#F5EADB';g.fillRect(gut,Y(m)-rh/2,W,rh)}
+    if(pc===0||rh>16){g.fillStyle=pc===0?'#1E1B18':'#A8957F';g.font=(pc===0?'600 ':'')+'12px Inter, Noto Sans SC';g.textBaseline='middle';g.fillText(nName(m),6,Y(m))}
+    if(pc===0){g.strokeStyle='#E6D5BF';g.beginPath();g.moveTo(gut,Y(m)+rh/2);g.lineTo(W,Y(m)+rh/2);g.stroke()}}
   const ts=S.song.ts,b0=cur.b-(nowX-gut)/ppb,b1=cur.b+(W-nowX)/ppb;
   g.font='12px Inter, Noto Sans SC';
-  for(let b=Math.max(0,Math.ceil(b0/ts)*ts);b<=b1;b+=ts){const x=X(b);g.strokeStyle='#f0efee';g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.fillStyle='#a8a29e';g.textBaseline='top';g.fillText(Math.round(b/ts)+1,x+4,4)}
+  for(let b=Math.max(0,Math.ceil(b0/ts)*ts);b<=b1;b+=ts){const x=X(b);g.strokeStyle='#EADBC6';g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.fillStyle='#A8957F';g.textBaseline='top';g.fillText(Math.round(b/ts)+1,x+4,4)}
   // practice range shade
-  const fb=(+$('from').value-1)*ts,tb=(+$('to').value)*ts;g.fillStyle='#ffffffcc';if(X(fb)>gut)g.fillRect(gut,0,X(fb)-gut,H);if(X(tb)<W)g.fillRect(X(tb),0,W-X(tb),H);
+  const fb=(+$('from').value-1)*ts,tb=(+$('to').value)*ts;g.fillStyle='#FFFCF7cc';if(X(fb)>gut)g.fillRect(gut,0,X(fb)-gut,H);if(X(tb)<W)g.fillRect(X(tb),0,W-X(tb),H);
   for(const n of S.mel){if(n.s+n.d<b0||n.s>b1)continue;const x=X(n.s),w=Math.max(3,n.d*ppb-3),y=Y(n.m+tr),h=Math.max(6,rh*.78);
     const active=cur.t&&cur.t===n.m+tr&&cur.b>=n.s&&cur.b<n.s+n.d;
-    g.fillStyle=n.sc!==undefined?col(n.sc):active?'#0c0a09':'#e7e5e4';g.globalAlpha=1;
+    g.fillStyle=n.sc!==undefined?col(n.sc):active?'#1E1B18':'#E9C99A';g.globalAlpha=1;
     rr(x,y-h/2,w,h,Math.min(6,h/2));g.fill();g.globalAlpha=1;
-    if(w>22&&h>13){g.fillStyle=active&&n.sc===undefined?'#fff':'#57534e';g.font='600 '+Math.min(14,h*.7)+'px Inter, Noto Sans SC';g.textBaseline='middle';g.fillText(jp(n.m),x+5,y)}
-    if(n.ly&&w>10){g.fillStyle='#0c0a09';g.font='500 13px Inter, Noto Sans SC';g.textBaseline='top';g.fillText(n.ly,x+2,y+h/2+2)}}
+    if(w>22&&h>13){g.fillStyle=active&&n.sc===undefined?'#fff':'#5C4630';g.font='600 '+Math.min(14,h*.7)+'px Inter, Noto Sans SC';g.textBaseline='middle';g.fillText(jp(n.m),x+5,y)}
+    if(n.ly&&w>10){g.fillStyle='#1E1B18';g.font='500 13px Inter, Noto Sans SC';g.textBaseline='top';g.fillText(n.ly,x+2,y+h/2+2)}}
   // sung line
-  const grad=g.createLinearGradient(gut,0,W,0);grad.addColorStop(0,'#ff8a4c');grad.addColorStop(.5,'#ff4fa3');grad.addColorStop(1,'#5b8cff');
+  const grad=g.createLinearGradient(gut,0,W,0);grad.addColorStop(0,'#A4513C');grad.addColorStop(1,'#C9824A');
   g.lineWidth=3.5;g.lineCap='round';let prev=null;
   for(const p of S.samples){if(p.b<b0-1||p.b>b1){prev=null;continue}if(p.m===null){prev=null;continue}
     const tn=target(p.b),t=tn?tn.m+tr:null,um=t!==null?fold(p.m,t):p.m;const x=X(p.b),y=Y(um);
-    if(prev&&p.b-prev.b<.3){g.strokeStyle=t!==null&&Math.abs(um-t)<.5?'#16a34a':grad;g.beginPath();g.moveTo(prev.x,prev.y);g.lineTo(x,y);g.stroke()}
+    if(prev&&p.b-prev.b<.3){g.strokeStyle=t!==null&&Math.abs(um-t)<.5?'#3C7DB0':grad;g.beginPath();g.moveTo(prev.x,prev.y);g.lineTo(x,y);g.stroke()}
     prev={x,y,b:p.b}}
-  g.strokeStyle='#0c0a0933';g.lineWidth=1.5;g.beginPath();g.moveTo(nowX,0);g.lineTo(nowX,H);g.stroke();
-  if(live&&live.m){const um=cur.t?fold(live.m,cur.t):live.m;g.fillStyle=cur.t&&Math.abs(um-cur.t)<.5?'#16a34a':'#ff4fa3';g.beginPath();g.arc(nowX,Y(um),9,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}
-  if(!S.samples.length&&S.mode==='idle'){g.fillStyle='#78716c';g.font='14px Inter, Noto Sans SC';g.textBaseline='bottom';g.fillText('谱条 = 该唱的音（数字是简谱）  ·  线条 = 你唱的音，绿色是唱准了',gut+10,H-10)}
+  g.strokeStyle='#1E1B1833';g.lineWidth=1.5;g.beginPath();g.moveTo(nowX,0);g.lineTo(nowX,H);g.stroke();
+  if(live&&live.m){const um=cur.t?fold(live.m,cur.t):live.m;g.fillStyle=cur.t&&Math.abs(um-cur.t)<.5?'#3C7DB0':'#A4513C';g.beginPath();g.arc(nowX,Y(um),9,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}
+  if(!S.samples.length&&S.mode==='idle'){g.fillStyle='#7A6A5A';g.font='14px Inter, Noto Sans SC';g.textBaseline='bottom';g.fillText('谱条 = 该唱的音（数字是简谱）  ·  线条 = 你唱的音，蓝色是唱准了',gut+10,H-10)}
 }
 function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 
