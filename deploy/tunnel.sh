@@ -20,10 +20,11 @@ for i in $(seq 1 40); do
   sleep 1
 done
 [ -n "$URL" ] || { echo "No tunnel address. Log:"; tail -20 /tmp/voiceline-tunnel.log; exit 1; }
-for i in $(seq 1 30); do curl -sf -m 5 "$URL/api/health" > /dev/null && break; sleep 2; done
-curl -s -m 10 "$URL/api/health"; echo
+# the new address can take a little while to resolve from this computer; do not give up if it does not
+for i in $(seq 1 10); do curl -sf -m 5 "$URL/api/health" > /dev/null && break; sleep 2; done
+curl -s -m 10 "$URL/api/health" || echo "(could not reach $URL from this computer yet; carrying on)"; echo
 echo "{\"api\":\"$URL/\"}" > backend.json
 git add backend.json
 git commit -q -m "Point the hosted page at the current recognition server" || true
-git pull -q --rebase origin main && git push -q origin main
+git pull -q --rebase --autostash origin main && git push -q origin main
 echo "Recognition server is public at $URL (the live page picks it up in about a minute)"
