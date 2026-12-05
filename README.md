@@ -3,7 +3,7 @@
 A browser singing coach: import a score, play it back as melody + accompaniment, transpose by octave or semitone, and sing along while the app tracks your pitch and timing live and coaches you afterwards.
 
 ## Features
-- Import MusicXML / .mxl / MIDI, or **PDF / photos of printed sheet music** (local OMR with [homr](https://github.com/liebharc/homr), lyrics read by Claude and aligned to the melody)
+- Import MusicXML / .mxl / MIDI, or **PDF / photos of printed sheet music** (local OMR with [homr](https://github.com/liebharc/homr); Chinese and English lyrics read with [RapidOCR](https://github.com/RapidAI/RapidOCR) and matched to notes by their position on the page; no API key, fully offline after first run)
 - The part that carries lyrics is picked as the melody to sing; other parts become the accompaniment (auto chords if the score has none)
 - Transpose ±octave / ±semitone, tempo 40–160 %, bar-range looping, metronome
 - Live pitch detection (YIN) on a scrolling piano roll with numbered-notation (简谱) labels; octave-tolerant scoring
@@ -14,4 +14,4 @@ A browser singing coach: import a score, play it back as melody + accompaniment,
 ```bash
 python3 server.py 5173      # then open http://localhost:5173 in Chrome
 ```
-Needs [uv](https://docs.astral.sh/uv/) for PDF/photo import. For lyrics, put a Claude API key in `anthropic_key.txt` (git-ignored) or set `ANTHROPIC_API_KEY`.
+Needs [uv](https://docs.astral.sh/uv/) for PDF/photo import (models download on first use).

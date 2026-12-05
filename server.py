@@ -2,7 +2,7 @@
 """声线 local server: serves the app and turns PDF / photos of sheet music into MusicXML with homr.
 
 Usage:  python3 server.py [port]     (default 5173, binds 127.0.0.1)
-Needs:  uv (https://docs.astral.sh/uv/) for homr; PDFs are rendered to images with PyMuPDF via uv.
+Needs:  uv (https://docs.astral.sh/uv/). homr reads the notes, RapidOCR reads the lyrics (Chinese and English), PyMuPDF renders PDFs. All run locally, no API key.
 """
 import http.server, json, os, shutil, subprocess, sys, tempfile, threading, time, uuid, glob, urllib.parse
 
@@ -12,14 +12,6 @@ UVX = shutil.which("uvx") or os.path.expanduser("~/.local/bin/uvx")
 UV = shutil.which("uv") or os.path.expanduser("~/.local/bin/uv")
 HOMR = os.environ.get("HOMR_CMD", f"{UVX} --python 3.12 --from homr[cpu] homr --no-title").split()
 JOBS = {}
-KEYFILE = os.path.join(ROOT, "anthropic_key.txt")
-
-
-def claude_env():
-    env = dict(os.environ)
-    if not env.get("ANTHROPIC_API_KEY") and os.path.exists(KEYFILE):
-        env["ANTHROPIC_API_KEY"] = open(KEYFILE).read().strip()
-    return env
 RENDER = r'''
 import sys, pymupdf as fitz
 doc = fitz.open(sys.argv[1])
@@ -40,8 +32,8 @@ def log(job, line):
 def run(cmd, job, cwd, keep=None, env=None):
     p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
     for line in p.stdout:
-        if keep is not None and line.startswith("LYRICS_JSON "):
-            keep.append(line[12:])
+        if keep is not None and line.startswith("SUMMARY "):
+            keep.append(line[8:])
             continue
         log(job, line)
     return p.wait()
@@ -57,25 +49,28 @@ def work(job, path, workdir):
             images = sorted(glob.glob(os.path.join(pages, "*.png")))
             if rc != 0 or not images:
                 raise RuntimeError("PDF 转图片失败")
-        job["stage"] = f"正在识谱（{len(images)} 页，第一次运行要下载模型，可能需要几分钟）"
-        rc = run(HOMR + images, job, workdir)
-        outs = sorted(glob.glob(os.path.join(workdir, "**", "*.musicxml"), recursive=True), key=os.path.getmtime)
-        if rc != 0 or not outs:
+        xmls = []
+        for i, img in enumerate(images):
+            job["stage"] = f"正在识谱 第 {i+1}/{len(images)} 页（第一次运行要下载模型，可能需要几分钟）"
+            before = set(glob.glob(os.path.join(workdir, "**", "*.musicxml"), recursive=True))
+            rc = run(HOMR + [img], job, workdir)
+            new = sorted(set(glob.glob(os.path.join(workdir, "**", "*.musicxml"), recursive=True)) - before, key=os.path.getmtime)
+            if rc == 0 and new:
+                xmls.append((img, new[-1]))
+        if not xmls:
             raise RuntimeError("识谱失败：" + (job["log"][-1] if job["log"] else "homr 没有输出"))
-        with open(outs[-1], encoding="utf-8") as f:
+        job["stage"] = "正在识别歌词（OCR）"
+        out = os.path.join(workdir, "result.musicxml")
+        summary = []
+        args = [a for pair in xmls for a in pair]
+        rc = run([UV, "run", "--quiet", "--python", "3.12", "--with", "rapidocr_onnxruntime", "python", os.path.join(ROOT, "lyrics_ocr.py"), out] + args, job, workdir, keep=summary)
+        src = out if rc == 0 and os.path.exists(out) else xmls[0][1]
+        if src != out:
+            job["lyricsError"] = "歌词识别出错，只导入了第 1 页的音符"
+        with open(src, encoding="utf-8") as f:
             job["xml"] = f.read()
-        if os.environ.get("SKIP_LYRICS") != "1":
-            job["stage"] = "正在用 Claude 识别歌词"
-            got = []
-            rc = run([UV, "run", "--quiet", "--python", "3.12", "--with", "anthropic", "--with", "pillow", "python", os.path.join(ROOT, "lyrics.py")] + images, job, workdir, keep=got, env=claude_env())
-            if got:
-                try:
-                    job["lyrics"] = json.loads(got[-1])
-                except ValueError:
-                    job["lyricsError"] = "歌词结果解析失败"
-            else:
-                last = job["log"][-1] if job["log"] else "未知原因"
-                job["lyricsError"] = "还没有配置 Claude API key" if "authentication" in last.lower() else "歌词识别失败：" + last
+        if summary:
+            job["lyricsCount"] = json.loads(summary[-1]).get("lyrics", 0)
         job["state"] = "done"; job["stage"] = "完成"
     except Exception as e:  # noqa
         job["state"] = "error"; job["error"] = str(e)
@@ -125,8 +120,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             out["last"] = job["log"][-1] if job["log"] else ""
             if job["state"] == "done":
                 out["xml"] = job["xml"]
-                out["lyrics"] = job.get("lyrics")
                 out["lyricsError"] = job.get("lyricsError")
+                out["lyricsCount"] = job.get("lyricsCount", 0)
             return self.send_json(out)
         if self.path == "/api/health":
             return self.send_json({"ok": True, "uvx": bool(shutil.which("uvx") or os.path.exists(UVX))})

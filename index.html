@@ -502,7 +502,7 @@ function draw(cur,live){
     g.fillStyle=n.sc!==undefined?col(n.sc):active?'#0c0a09':'#e7e5e4';g.globalAlpha=1;
     rr(x,y-h/2,w,h,Math.min(6,h/2));g.fill();g.globalAlpha=1;
     if(w>22&&h>13){g.fillStyle=active&&n.sc===undefined?'#fff':'#57534e';g.font='600 '+Math.min(14,h*.7)+'px Inter, Noto Sans SC';g.textBaseline='middle';g.fillText(jp(n.m),x+5,y)}
-    if(n.ly&&w>14){g.fillStyle='#78716c';g.font='12px Inter, Noto Sans SC';g.textBaseline='top';g.fillText(n.ly,x+2,y+h/2+2)}}
+    if(n.ly&&w>10){g.fillStyle='#0c0a09';g.font='500 13px Inter, Noto Sans SC';g.textBaseline='top';g.fillText(n.ly,x+2,y+h/2+2)}}
   // sung line
   const grad=g.createLinearGradient(gut,0,W,0);grad.addColorStop(0,'#ff8a4c');grad.addColorStop(.5,'#ff4fa3');grad.addColorStop(1,'#5b8cff');
   g.lineWidth=3.5;g.lineCap='round';let prev=null;
@@ -590,7 +590,7 @@ async function omrImport(f){
       if(q.state==='done'){const song=parseMusicXML(q.xml);if(!song.notes.length)throw new Error('没有识别出音符');
         song.title=f.name.replace(/\.[^.]+$/,'');if(q.lyrics&&Object.keys(q.lyrics.measures||{}).length)song.lyr=q.lyrics;
         loadSong(song);$('sample').value='';show(false);
-        if(!S.mel.some(n=>n.ly))alertBox('识谱完成，但没识别出歌词'+(q.lyricsError?'（'+q.lyricsError+'）':'')+'，已自动挑选最像旋律的声部，可在右上角手动换。');
+        if(!S.mel.some(n=>n.ly))alertBox('识谱完成，但这份谱子没识别出歌词'+(q.lyricsError?'（'+q.lyricsError+'）':'')+'，已自动挑选最像旋律的声部，可在右上角手动换。');
         else alertBox('识谱完成，歌词已对齐到旋律上。识别可能有错，演示前请检查一遍。');
         return}
     }
