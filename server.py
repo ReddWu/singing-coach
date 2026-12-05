@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""声线 local server: serves the app and turns PDF / photos of sheet music into MusicXML with homr.
+"""Voiceline local server: serves the app and turns PDF / photos of sheet music into MusicXML with homr.
 
 Usage:  python3 server.py [port]     (default 5173, binds 127.0.0.1)
 Needs:  uv (https://docs.astral.sh/uv/). homr reads the notes, RapidOCR reads the lyrics (Chinese and English), PyMuPDF renders PDFs. All run locally, no API key.
@@ -43,35 +43,35 @@ def work(job, path, workdir):
     try:
         images = [path]
         if path.lower().endswith(".pdf"):
-            job["stage"] = "正在把 PDF 转成图片"
+            job["stage"] = "Turning the PDF into images"
             pages = os.path.join(workdir, "pages"); os.makedirs(pages)
             rc = run([UV, "run", "--quiet", "--python", "3.12", "--with", "pymupdf", "python", "-c", RENDER, path, pages], job, workdir)
             images = sorted(glob.glob(os.path.join(pages, "*.png")))
             if rc != 0 or not images:
-                raise RuntimeError("PDF 转图片失败")
+                raise RuntimeError("could not render the PDF")
         xmls = []
         for i, img in enumerate(images):
-            job["stage"] = f"正在识谱 第 {i+1}/{len(images)} 页（第一次运行要下载模型，可能需要几分钟）"
+            job["stage"] = f"Reading notes, page {i+1} of {len(images)} (the first run downloads models and can take a few minutes)"
             before = set(glob.glob(os.path.join(workdir, "**", "*.musicxml"), recursive=True))
             rc = run(HOMR + [img], job, workdir)
             new = sorted(set(glob.glob(os.path.join(workdir, "**", "*.musicxml"), recursive=True)) - before, key=os.path.getmtime)
             if rc == 0 and new:
                 xmls.append((img, new[-1]))
         if not xmls:
-            raise RuntimeError("识谱失败：" + (job["log"][-1] if job["log"] else "homr 没有输出"))
-        job["stage"] = "正在识别歌词（OCR）"
+            raise RuntimeError("note recognition failed: " + (job["log"][-1] if job["log"] else "homr produced nothing"))
+        job["stage"] = "Reading the lyrics (OCR)"
         out = os.path.join(workdir, "result.musicxml")
         summary = []
         args = [a for pair in xmls for a in pair]
         rc = run([UV, "run", "--quiet", "--python", "3.12", "--with", "rapidocr_onnxruntime", "python", os.path.join(ROOT, "lyrics_ocr.py"), out] + args, job, workdir, keep=summary)
         src = out if rc == 0 and os.path.exists(out) else xmls[0][1]
         if src != out:
-            job["lyricsError"] = "歌词识别出错，只导入了第 1 页的音符"
+            job["lyricsError"] = "lyrics step failed, imported page 1 notes only"
         with open(src, encoding="utf-8") as f:
             job["xml"] = f.read()
         if summary:
             job["lyricsCount"] = json.loads(summary[-1]).get("lyrics", 0)
-        job["state"] = "done"; job["stage"] = "完成"
+        job["state"] = "done"; job["stage"] = "Done"
     except Exception as e:  # noqa
         job["state"] = "error"; job["error"] = str(e)
     finally:
@@ -92,11 +92,11 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self.send_json({"error": "not found"}, 404)
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0 or n > 60 * 1024 * 1024:
-            return self.send_json({"error": "文件为空或太大（上限 60MB）"}, 400)
+            return self.send_json({"error": "file is empty or larger than 60 MB"}, 400)
         name = urllib.parse.unquote(self.headers.get("X-Filename") or "score.png")
         ext = os.path.splitext(name)[1].lower()
         if ext not in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp"):
-            return self.send_json({"error": "只支持 PDF 或图片"}, 400)
+            return self.send_json({"error": "only PDF or image files"}, 400)
         workdir = tempfile.mkdtemp(prefix="omr-")
         path = os.path.join(workdir, "score" + ext)
         with open(path, "wb") as f:
@@ -106,7 +106,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 if not chunk: break
                 f.write(chunk); left -= len(chunk)
         jid = uuid.uuid4().hex[:12]
-        JOBS[jid] = job = {"state": "running", "stage": "排队中", "log": [], "t0": time.time(), "name": name}
+        JOBS[jid] = job = {"state": "running", "stage": "Queued", "log": [], "t0": time.time(), "name": name}
         threading.Thread(target=work, args=(job, path, workdir), daemon=True).start()
         self.send_json({"id": jid})
 
@@ -114,7 +114,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith("/api/omr/"):
             job = JOBS.get(self.path.rsplit("/", 1)[-1])
             if not job:
-                return self.send_json({"error": "任务不存在"}, 404)
+                return self.send_json({"error": "unknown job"}, 404)
             out = {k: job.get(k) for k in ("state", "stage", "error", "name")}
             out["elapsed"] = round((job.get("t1") or time.time()) - job["t0"])
             out["last"] = job["log"][-1] if job["log"] else ""
@@ -134,5 +134,5 @@ class H(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), H)
-    print(f"声线 running at http://localhost:{PORT}/  (homr: {' '.join(HOMR)})", flush=True)
+    print(f"Voiceline running at http://localhost:{PORT}/  (homr: {' '.join(HOMR)})", flush=True)
     srv.serve_forever()

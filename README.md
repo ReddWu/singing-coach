@@ -1,4 +1,4 @@
-# 声线 · 唱歌教练 (Voiceline Singing Coach)
+# Voiceline · a singing coach that listens
 
 A browser singing coach: import a score, play it back as melody + accompaniment, transpose by octave or semitone, and sing along while the app tracks your pitch and timing live and coaches you afterwards.
 
@@ -6,7 +6,7 @@ A browser singing coach: import a score, play it back as melody + accompaniment,
 - Import MusicXML / .mxl / MIDI, or **PDF / photos of printed sheet music** (local OMR with [homr](https://github.com/liebharc/homr); Chinese and English lyrics read with [RapidOCR](https://github.com/RapidAI/RapidOCR) and matched to notes by their position on the page; no API key, fully offline after first run)
 - The part that carries lyrics is picked as the melody to sing; other parts become the accompaniment (auto chords if the score has none)
 - Transpose ±octave / ±semitone, tempo 40–160 %, bar-range looping, metronome
-- Live pitch detection (YIN) on a scrolling piano roll with numbered-notation (简谱) labels; octave-tolerant scoring
+- Live pitch detection (YIN) on a scrolling piano roll with movable-do (solfège) labels; octave-tolerant scoring
 - Per-take score: pitch accuracy, sharp/flat tendency, early/late entries, rushing/dragging, per-bar heat map, coaching tips (read aloud via browser speech)
 - Computer-keyboard piano (A–; white keys, W E T Y U O P black keys, Z/X octave)
 
