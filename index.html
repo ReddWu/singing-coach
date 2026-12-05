@@ -58,7 +58,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:0;padding:22px m
 .l{font-size:12px;color:var(--mute);letter-spacing:.08em;margin-right:4px}
 #go{background:var(--ink);color:var(--paper);font:600 17px var(--serif);letter-spacing:.2em;padding:14px 30px 14px 34px;border-radius:2px;min-height:52px;display:inline-flex;align-items:center;gap:12px;transition:background .15s}
 #go::before{content:"";border-left:11px solid currentColor;border-top:7px solid transparent;border-bottom:7px solid transparent}
-#go.rec{background:var(--brick)}#go.rec::before{border:0;width:11px;height:11px;background:currentColor}
+#go.rec{background:var(--brick)}#go.rec::before,#go.stp::before{border:0;width:11px;height:11px;background:currentColor}
 #go:hover{background:#3a332c}
 .tb{font-size:14px;color:var(--ink);border-bottom:1px solid var(--rule);padding:4px 0;min-height:36px}
 .tb:hover,.tb.on{border-color:var(--honey);color:var(--brick)}
@@ -98,6 +98,22 @@ input[type=number]{width:58px;min-height:36px;border:0;border-bottom:1px solid v
 #piano .w:last-child{margin-right:0}
 #piano .b{position:absolute;top:0;height:60%;background:linear-gradient(180deg,#1E1B18,#2f2a25 85%,#45403a);border-radius:0 0 3px 3px;box-shadow:inset 0 -5px 0 #0d0b0a,1px 2px 3px #0006;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:9px;cursor:pointer}
 #piano kbd{font:600 11px var(--sans);color:var(--mute);margin-bottom:2px}#piano .b kbd{color:#C8B8A2}
+#piano .tgt kbd{font:700 17px var(--sans);color:var(--brick)}#piano .b.tgt kbd{color:#FFE6C2}
+#piano .w.tgt::before,#piano .b.tgt::before{content:"";position:absolute;top:6px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--brick);animation:pulse 1s ease-in-out infinite}
+#piano .b.tgt::before{background:#FFE6C2}
+#piano .w{position:relative}
+#piano .nxt kbd{color:var(--honey);text-decoration:underline 2px;text-underline-offset:3px}
+@keyframes pulse{50%{transform:scale(1.6);opacity:.45}}
+.cue{display:flex;align-items:flex-end;gap:18px;margin:0 0 12px;min-height:64px;border-top:1px solid var(--line);padding-top:12px}
+.cue .lab{font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mute);align-self:center;width:52px}
+.cue .k{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:38px}
+.cue .k kbd{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 6px;border:1px solid var(--rule);border-bottom-width:3px;border-radius:4px;background:var(--paper);font:600 16px var(--sans);color:var(--ink)}
+.cue .k small{font-size:11px;color:var(--mute);max-width:56px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cue .k.now kbd{min-width:54px;height:54px;font-size:26px;background:var(--honey);border-color:#8C5A2A;color:#fff}
+.cue .k.now small{color:var(--ink);font-weight:600;font-size:12px}
+.cue .k.off kbd{color:var(--faint);border-style:dashed}
+.cue .then{align-self:center;color:var(--faint);font:italic 18px var(--serif)}
+.cue .tip{margin-left:auto;align-self:center;color:var(--mute);font-size:12px;max-width:260px;text-align:right}
 #piano .tgt{background:linear-gradient(180deg,#F1D9B5,#E2B677)}#piano .b.tgt{background:linear-gradient(180deg,#1E1B18,var(--honey))}
 #piano .down{box-shadow:inset 0 -1px 0 #DCCFBB,inset 0 3px 6px #0002!important;background:linear-gradient(180deg,#E9DCC6,#F6EEE0)!important}
 #piano .b.down{background:linear-gradient(180deg,var(--brick),var(--brickL))!important;box-shadow:inset 0 -1px 0 #0d0b0a!important}
@@ -206,7 +222,8 @@ input[type=number]{width:58px;min-height:36px;border:0;border-bottom:1px solid v
 <section class="pianowrap">
   <div class="ph"><b>Piano</b><span>Bottom row Z–/ plays the lower octave, top row Q–] plus number keys the upper one; ← → shift octaves</span>
     <span class="seg"><button id="kbDn" aria-label="Octave down">‹</button></span><span class="val" id="kbOct">C4</span><span class="seg"><button id="kbUp" aria-label="Octave up">›</button></span>
-    <span>· the honey key is the note to sing now</span></div>
+    </div>
+  <div class="cue" id="cue"></div>
   <div class="case"><div id="piano"></div></div>
 </section>
 <p class="hint">Headphones work best, so the mic only hears you. Space starts and stops; drag the roll to look around. Drop in MusicXML, MIDI, a PDF or a photo of printed sheet music: notes and lyrics are read right on this machine.</p>
@@ -427,7 +444,7 @@ function start(withMic){
   for(let k=0;k<ci;k++){const t=S.startCtx-(ci-k)*spb();click(t,k===0);setTimeout(()=>{if(S.mode!=='idle'){$('count').style.display='grid';$('count').textContent=ci-k}},(t-ctx.currentTime)*1000);setTimeout(()=>{$('count').style.display='none'},(S.startCtx-ctx.currentTime)*1000)}
   S.nextClick=fb;
   sched=setInterval(tick,25);tick();
-  $('go').textContent='Stop';if(withMic)$('go').classList.add('rec');$('listen').textContent=withMic?'Just listen':'Stop';
+  $('go').textContent='Stop';$('go').classList.add(withMic?'rec':'stp');$('listen').textContent=withMic?'Just listen':'Stop';
 }
 function accNotes(){const src=$('accSrc').value;return src==='off'?[]:src==='auto'?S.autoAcc:S.acc}
 function tick(){
@@ -445,7 +462,7 @@ function stop(silent){
   if(sched){clearInterval(sched);sched=null}
   if(S.mode!=='idle'&&ctx){master.disconnect();master=ctx.createDynamicsCompressor();master.connect(ctx.destination)}
   if(S.mode!=='idle')S.viewBeat=Math.min(S.total,Math.max(0,beatAt(ctx.currentTime)));
-  S.mode='idle';$('count').style.display='none';if(!S.tunerOn)$('verdict').textContent='';$('go').textContent='Sing';$('go').classList.remove('rec');$('listen').textContent='Just listen';
+  S.mode='idle';$('count').style.display='none';if(!S.tunerOn)$('verdict').textContent='';$('go').textContent='Sing';$('go').classList.remove('rec','stp');$('listen').textContent='Just listen';
 }
 async function micOn(){
   ensureCtx();if(analyser)return true;
@@ -482,6 +499,7 @@ const target=b=>{for(const n of S.mel)if(b>=n.s&&b<n.s+n.d)return n;return null}
 function fold(u,t){if(!$('fold').checked)return u;let x=u;while(x-t>6)x-=12;while(t-x>6)x+=12;return x}
 function jp(m){const tr=S.semis,ref=S.tonicRef+tr,o=Math.floor((m+tr-ref)/12);return JP[((m+tr-ref)%12+12)%12]+(o>0?'·'.repeat(o)+'↑':o<0?'·'.repeat(-o)+'↓':'')}
 function updTr(){
+  if(typeof fitPiano==='function')try{fitPiano()}catch(e){}
   const s=S.semis,key=NN[(S.song.key+s+1200)%12];
   $('tr').textContent=(s===0?'Original':(s>0?'+':'')+s)+' · key of '+key;$('trTop').textContent='Key of '+key+' · '+S.song.ts+'/4 · '+Math.round(S.song.bpm*S.tempo)+' BPM';
 }
@@ -555,6 +573,8 @@ function draw(cur,live){
     g.fillStyle=n.sc!==undefined?col(n.sc):active?'#1E1B18':'#E9C99A';g.globalAlpha=1;
     rr(x,y-h/2,w,h,Math.min(6,h/2));g.fill();g.globalAlpha=1;
     if(w>22&&h>13){g.fillStyle=active&&n.sc===undefined?'#fff':'#5C4630';g.font='600 '+Math.min(14,h*.7)+'px Instrument Sans, Noto Sans SC';g.textBaseline='middle';g.fillText(jp(n.m),x+5,y)}
+    {const k=KEYOF[n.m+tr-kbBase];if(k&&w>46&&h>13){const fs=Math.min(12,h*.62);g.font='700 '+fs+'px Instrument Sans, Noto Sans SC';const tw=g.measureText(k).width+8;const bx=x+w-tw-3;
+      g.fillStyle=active?'#B8783A':'#FCF7EF';rr(bx,y-fs/2-3,tw,fs+6,3);g.fill();g.fillStyle=active?'#fff':'#7A3B2E';g.textBaseline='middle';g.fillText(k,bx+4,y+.5)}}
     if(n.ly&&w>10){g.fillStyle='#1E1B18';g.font='500 13px Instrument Sans, Noto Sans SC';g.textBaseline='top';g.fillText(n.ly,x+2,y+h/2+2)}}
   // sung line
   const grad=g.createLinearGradient(gut,0,W,0);grad.addColorStop(0,'#A4513C');grad.addColorStop(1,'#C9824A');
@@ -576,7 +596,9 @@ function frame(){
   const tn=S.mode!=='idle'?target(b):null,t=tn?tn.m+S.semis:null;
   if(S.mode==='sing'&&b>=S.startBeat){const sb=beatAt(ctx.currentTime-LAT),x=target(sb);S.samples.push({b:sb,m:live?live.m:null});
     if(x){S.lN++;if(live&&Math.abs(fold(live.m,x.m+S.semis)-(x.m+S.semis))<.5)S.lOk++;if(S.lN>10)$('live').textContent=Math.round(S.lOk/S.lN*100)}}
-  markTarget(t);$('tNote').textContent=t!==null?nName(t):'–';$('tJp').textContent=tn?jp(tn.m):'';
+  const ci=noteIdx(b),cn=ci>=0?S.mel[ci]:null,snd=!!(cn&&cn.s<=b+1e-3),nn=cn?(snd?S.mel[ci+1]:cn):null;
+  if(S.mode==='idle'){markTarget(cn?cn.m+S.semis:null,nn?nn.m+S.semis:null)}else markTarget(t,nn?nn.m+S.semis:null);
+  renderCue(ci,S.mode==='idle'?true:snd);$('tNote').textContent=t!==null?nName(t):'–';$('tJp').textContent=tn?jp(tn.m):'';
   if(live){const um=t!==null?fold(live.m,t):live.m,near=Math.round(um),ref=t!==null?t:near,c=(um-ref)*100;
     $('uNote').textContent=nName(Math.round(live.m));$('uHz').textContent=Math.round(live.f)+' Hz';
     $('meter').classList.remove('off');$('needle').style.transform='rotate('+Math.max(-75,Math.min(75,c*0.75))+'deg)';
@@ -614,15 +636,36 @@ function noteOff(m){const h=held[m];if(!h)return;const t=ctx.currentTime;h.g.gai
 const typing=e=>/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range'&&e.target.type!=='checkbox';
 addEventListener('keydown',e=>{if(typing(e)||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();if(!e.repeat){Object.keys(held).forEach(m=>noteOff(+m));kbBase=Math.max(36,Math.min(84,kbBase+(e.key==='ArrowLeft'?-12:12)));renderPiano()}return}
-  if(k in KMAP){e.preventDefault();if(!e.repeat)noteOn(kbBase+KMAP[k])}});
+  if(k in KMAP){e.preventDefault();if(!e.repeat){const m=kbBase+KMAP[k];noteOn(m);stepCue(m)}}});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k in KMAP)noteOff(kbBase+KMAP[k])});
 addEventListener('blur',()=>Object.keys(held).forEach(m=>noteOff(+m)));
 let ptrM=null;
-$('piano').addEventListener('pointerdown',e=>{const d=e.target.closest('[data-m]');if(!d)return;ptrM=+d.dataset.m;noteOn(ptrM)});
+$('piano').addEventListener('pointerdown',e=>{const d=e.target.closest('[data-m]');if(!d)return;ptrM=+d.dataset.m;noteOn(ptrM);stepCue(ptrM)});
 addEventListener('pointerup',()=>{if(ptrM!==null){noteOff(ptrM);ptrM=null}});
 $('kbDn').onclick=()=>{kbBase=Math.max(36,kbBase-12);renderPiano()};$('kbUp').onclick=()=>{kbBase=Math.min(84,kbBase+12);renderPiano()};
-let lastTgt=null;
-function markTarget(t){if(t===lastTgt)return;if(lastTgt!==null&&pk[lastTgt])pk[lastTgt].classList.remove('tgt');lastTgt=t;if(t!==null&&pk[t])pk[t].classList.add('tgt')}
+let lastTgt=null,lastNxt=null,cueSig='',cueM=null,cueI=-1;
+const keyFor=m=>KEYOF[m-kbBase]||null;
+function markTarget(t,nx){
+  if(t!==null&&(t<kbBase-12||t>kbBase+19)&&!Object.keys(held).length){kbBase=Math.max(36,Math.min(84,t-((t%12)+12)%12));renderPiano()}
+  if(t!==lastTgt){if(lastTgt!==null&&pk[lastTgt])pk[lastTgt].classList.remove('tgt');lastTgt=t;if(t!==null&&pk[t])pk[t].classList.add('tgt')}
+  if(nx===t)nx=null;if(nx!==lastNxt){if(lastNxt!==null&&pk[lastNxt])pk[lastNxt].classList.remove('nxt');lastNxt=nx;if(nx!==null&&pk[nx])pk[nx].classList.add('nxt')}
+}
+// index of the note sounding at beat b, or the next one after it
+function noteIdx(b){const M=S.mel;for(let i=0;i<M.length;i++)if(M[i].s+M[i].d>b+1e-3)return i;return -1}
+function renderCue(i,sounding){
+  const M=S.mel,tr=S.semis,sig=i+'|'+sounding+'|'+kbBase+'|'+tr+'|'+S.mode;if(sig===cueSig)return;cueSig=sig;
+  if(i<0){$('cue').innerHTML='<span class="lab">Done</span><span class="tip">End of the song. Drag the roll back, or press Sing.</span>';cueM=null;cueI=-1;return}
+  let h=`<span class="lab">${sounding?'Press':'Next'}</span>`;
+  for(let j=i;j<Math.min(M.length,i+9);j++){const n=M[j],m=n.m+tr,k=keyFor(m);
+    h+=`<span class="k${j===i?' now':''}${k?'':' off'}"><kbd>${k?esc(k):'·'}</kbd><small>${esc(n.ly||jp(n.m))}</small></span>`;if(j===i)h+='<span class="then">then</span>'}
+  h+=`<span class="tip">${S.mode==='idle'?'Press the honey key to step through the tune; ← → move the keyboard an octave.':'The honey key is the note sounding now.'}</span>`;
+  $('cue').innerHTML=h;cueM=M[i].m+tr;cueI=i;
+}
+function fitPiano(){if(!S.mel.length)return;const ms=S.mel.map(n=>n.m+S.semis);let best=kbBase,bs=-1;
+  for(let kb=36;kb<=84;kb+=12){const c=ms.filter(m=>m>=kb-12&&m<=kb+19).length,sc=c*100-Math.abs(ms[ms.length>>1]-(kb+5));if(sc>bs){bs=sc;best=kb}}
+  if(best!==kbBase){Object.keys(held).forEach(m=>noteOff(+m));kbBase=best;renderPiano()}cueSig=''}
+// stepping: in idle, playing the cued key moves on to the next note
+function stepCue(m){if(S.mode!=='idle'||cueM===null||m!==cueM)return;const n=S.mel[cueI+1];S.viewBeat=n?n.s:S.total}
 renderPiano();
 
 // ---------- events ----------
