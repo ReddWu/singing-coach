@@ -232,7 +232,7 @@ body[data-screen=light] .stage{background:var(--paper);color:var(--ink);box-shad
 .legend{flex:none;font:400 11px var(--num);color:var(--faint);white-space:nowrap}
 .case{padding:8px}
 #piano{height:132px}
-.hint{font:400 13px/1.5 var(--sans);padding:10px max(3vw,16px) 20px}
+.hint{font:400 13px/1.5 var(--sans);padding:10px max(3vw,16px) 20px}.hint a{color:var(--ink)}
 #coach{border-left-color:var(--ink)}
 #rScore{color:var(--ink)}
 .tb.on{color:var(--ink)}.tb.on::before{color:var(--ok)}
@@ -310,7 +310,7 @@ body[data-screen=light] .stage{background:var(--paper);color:var(--ink);box-shad
   </div>
   <div class="case"><div id="piano"></div></div>
 </section>
-<p class="hint">Import MusicXML, MIDI, a PDF or a photo of printed sheet music, staff or numbered notation (jianpu). Notes and lyrics are read on this machine.</p>
+<p class="hint" id="hint">Import MusicXML, MIDI, a PDF or a photo of printed sheet music, staff or numbered notation (jianpu). Notes and lyrics are read on this machine.</p>
 
 <section id="result">
   <div class="rhead"><h2>This take</h2><b id="rScore">–</b><span id="hist"></span></div>
@@ -343,8 +343,12 @@ const STEP={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 // ---------- sample songs (public domain) ----------
 function mk(str){let t=0;return str.trim().split(/\s+/).map(tok=>{const [p,d]=tok.split(':');const dur=+d;let n=null;if(p!=='R'){const m=p.match(/^([A-G])(#|b)?(\d)$/);n=STEP[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+(+m[3]+1)*12}const o={m:n,s:t,d:dur};t+=dur;return o}).filter(o=>o.m!==null)}
 const SAMPLES=[
- {title:'Ode to Joy (Beethoven)',bpm:96,ts:4,key:0,mel:'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:.5 D4:2 E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:.5 C4:2 D4:1 D4:1 E4:1 C4:1 D4:1 E4:.5 F4:.5 E4:1 C4:1 D4:1 E4:.5 F4:.5 E4:1 D4:1 C4:1 D4:1 G3:2 E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:.5 C4:2'},
- {title:'Twinkle, Twinkle (folk tune)',bpm:90,ts:4,key:0,mel:'C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2'},
+ {title:'Ode to Joy (Beethoven)',bpm:96,ts:4,key:0,mel:'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:.5 D4:2 E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:.5 C4:2 D4:1 D4:1 E4:1 C4:1 D4:1 E4:.5 F4:.5 E4:1 C4:1 D4:1 E4:.5 F4:.5 E4:1 D4:1 C4:1 D4:1 G3:2 E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:.5 C4:2',
+  ly:'Joy ful joy ful we a dore Thee God of glo ry Lord of love Hearts un fold like flowers be fore Thee Open ing to the sun a bove Melt the clouds of sin and _ sad ness drive the _ dark of doubt a way Giv er of im mor tal glad ness fill us with the light of day'},
+ {title:'Twinkle, Twinkle (folk tune)',bpm:90,ts:4,key:0,mel:'C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2',
+  ly:'Twin kle twin kle lit tle star How I won der what you are Up a bove the world so high Like a dia mond in the sky Twin kle twin kle lit tle star How I won der what you are'},
+ {title:'Two Tigers 两只老虎 (folk tune)',bpm:104,ts:4,key:0,mel:'C4:1 D4:1 E4:1 C4:1 C4:1 D4:1 E4:1 C4:1 E4:1 F4:1 G4:2 E4:1 F4:1 G4:2 G4:.5 A4:.5 G4:.5 F4:.5 E4:1 C4:1 G4:.5 A4:.5 G4:.5 F4:.5 E4:1 C4:1 C4:1 G3:1 C4:2 C4:1 G3:1 C4:2',
+  ly:'两 只 老 虎 两 只 老 虎 跑 得 快 跑 得 快 一 只 没 有 耳 朵 一 只 没 有 尾 巴 真 奇 怪 真 奇 怪'},
  {title:'Scale warm-up (do to do)',bpm:80,ts:4,key:0,mel:'C4:1 D4:1 E4:1 F4:1 G4:1 A4:1 B4:1 C5:1 C5:1 B4:1 A4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:2 E4:2 G4:2 C5:2 G4:2 E4:2 C4:4'}
 ];
 
@@ -786,19 +790,21 @@ renderPiano();
 
 // ---------- events ----------
 $('sample').innerHTML='<option value="" hidden selected>Sample songs</option>'+SAMPLES.map((s,i)=>`<option value="${i}">${s.title}</option>`).join('');
-function loadSample(i){const s=SAMPLES[i];const mel=mk(s.mel).map(n=>({...n,p:0,v:true,ly:''}));loadSong({title:s.title,bpm:s.bpm,ts:s.ts,key:s.key,notes:mel,parts:['Melody']},0)}
+function loadSample(i){const s=SAMPLES[i];const ly=s.ly?s.ly.split(' '):[];const mel=mk(s.mel).map((n,j)=>({...n,p:0,v:true,vo:'1',ly:ly[j]&&ly[j]!=='_'?ly[j]:''}));loadSong({title:s.title,bpm:s.bpm,ts:s.ts,key:s.key,notes:mel,parts:['Melody']},0)}
 $('sample').onchange=e=>{if(e.target.value==='')return;stop();loadSample(+e.target.value);e.target.value=''};
 let omrJob=0;
+// the hosted page has no recognition server; the local app does
+let HAS_SERVER=null;if(/^https?:/.test(location.protocol))fetch('api/health').then(r=>r.ok?r.json():null).then(j=>{HAS_SERVER=!!(j&&j.ok);if(!HAS_SERVER)$('hint').innerHTML='Import MusicXML or MIDI here. Reading PDFs, photos and numbered notation (jianpu) runs in the <a href="https://github.com/ReddWu/singing-coach">local app</a>, on your own computer.'}).catch(()=>{HAS_SERVER=false});
 async function omrImport(f){
-  if(!/^https?:/.test(location.protocol)){alertBox('Reading PDFs and photos needs the local server: open http://localhost:5173');return}
+  if(!/^https?:/.test(location.protocol)||HAS_SERVER===false){alertBox('This page reads MusicXML and MIDI files. Reading PDFs, photos and numbered notation runs in the local app on your own computer: see github.com/ReddWu/singing-coach');return}
   const my=++omrJob,show=v=>$('omr').style.display=v?'grid':'none';
   $('omrT').textContent='Reading '+f.name;$('omrS').textContent='Uploading…';$('omrL').textContent='';show(true);
   try{
-    const r=await fetch('/api/omr',{method:'POST',headers:{'X-Filename':encodeURIComponent(f.name)},body:f});
+    const r=await fetch('api/omr',{method:'POST',headers:{'X-Filename':encodeURIComponent(f.name)},body:f});
     const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
     while(my===omrJob){
       await new Promise(ok=>setTimeout(ok,1500));if(my!==omrJob)return;
-      const q=await (await fetch('/api/omr/'+j.id)).json();
+      const q=await (await fetch('api/omr/'+j.id)).json();
       $('omrS').textContent=(q.stage||'')+' · '+q.elapsed+' s';$('omrL').textContent=q.last||'';
       if(q.state==='error')throw new Error(q.error);
       if(q.state==='done'){const song=parseMusicXML(q.xml);if(!song.notes.length)throw new Error('no notes were recognised');
