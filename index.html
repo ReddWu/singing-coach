@@ -196,6 +196,7 @@ body[data-screen=light] .stage{background:var(--paper);color:var(--ink);box-shad
 .meter.good #needle{background:#5B8CFF;box-shadow:0 0 12px #5B8CFF}
 .meter.off #needle{opacity:.2}
 .tune .txt{display:flex;gap:14px;font:400 12px var(--num);min-height:18px;white-space:nowrap}
+.meter.off+.txt .you,.sstat .it.nil{visibility:hidden}
 .tune .you{opacity:.6}.tune .you b{font-weight:500}
 #verdict{font:500 12px/1.5 var(--num);min-height:0;margin:0;text-transform:lowercase;white-space:normal;max-width:46ch}
 .sstat{margin-left:auto;display:flex;gap:22px;font:400 12px var(--num);white-space:nowrap}
@@ -208,8 +209,10 @@ body[data-screen=light] .stage{background:var(--paper);color:var(--ink);box-shad
 .idle{display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
 .idle b{font:600 22px/1.2 var(--sans)}.idle span{font:400 13px/1.4 var(--sans);opacity:.55}
 .stage.isidle .idle{display:flex}.stage.isidle .lyric{display:none}
-.notice{position:absolute;left:50%;top:104px;transform:translateX(-50%);max-width:min(560px,calc(100% - 32px));padding:10px 14px;border-radius:6px;background:#fff;color:#141414;font:500 13px/1.45 var(--sans);box-shadow:0 8px 24px #0008;display:none;z-index:4;text-align:center}
-.notice.on{display:block}
+.notice{display:none;justify-content:flex-end;align-items:baseline;gap:10px;margin:-4px max(3vw,16px) 8px;padding:0 2px;font:400 12px/1.5 var(--num);color:var(--ink);text-align:right}
+.notice a{color:inherit;text-underline-offset:2px}
+.notice button{flex:none;border:0;background:none;padding:0 4px;font:400 15px/1 var(--num);color:inherit;opacity:.55;cursor:pointer}.notice button:hover{opacity:1}
+.notice.on{display:flex}
 #drop{background:#121212e6;color:#fff;border-color:#fff;border-radius:8px}
 #omr{background:#121212f2;color:#fff}.ob span{color:#b5b5b0}.ob small{color:#8a8a85}
 #count{font-family:var(--sans)}
@@ -279,6 +282,7 @@ body[data-screen=light] .stage{background:var(--paper);color:var(--ink);box-shad
   </div>
 </header>
 
+<div class="notice" id="notice" role="status"><span id="noticeT"></span><button id="noticeX" type="button" aria-label="Dismiss">×</button></div>
 <main class="chassis">
   <div class="stage isidle" id="stage">
     <canvas id="cv"></canvas>
@@ -288,11 +292,10 @@ body[data-screen=light] .stage{background:var(--paper);color:var(--ink);box-shad
         <div class="meter off" id="meter"><i class="okz"></i><i id="needle"></i></div>
         <div class="txt"><span class="you">you <b id="uNote">–</b> <span id="uHz"></span></span><span id="verdict"></span></div>
       </div>
-      <div class="sstat"><span>bar <b id="barNow">1</b> / <span id="barTot">–</span></span><span class="it">in tune <b id="live">–</b>%</span></div>
+      <div class="sstat"><span>bar <b id="barNow">1</b> / <span id="barTot">–</span></span><span class="it nil">in tune <b id="live">–</b>%</span></div>
     </div>
     <div class="lyric" id="lyric"></div>
     <div class="idle"><b>Press Sing, or hit space</b><span>The bars are the notes. The line is your voice, and it lights up blue when you are in tune. Headphones work best.</span></div>
-    <div class="notice" id="notice" role="status"></div>
     <div id="drop">Drop to import the score</div>
     <div id="count"></div>
     <div id="omr"><div class="ob"><b id="omrT">Reading the score</b><span id="omrS"></span><div class="spin"></div><small id="omrL"></small><button class="tb" id="omrX">Cancel</button></div></div>
@@ -561,7 +564,7 @@ function start(withMic){
   ensureCtx();stop(true);
   const ts=S.song.ts,fb=(+$('from').value-1)*ts,tb=Math.min(S.total,(+$('to').value)*ts);
   if(!(tb>fb))return;
-  S.startBeat=fb;S.endBeat=tb;S.samples=[];S.lN=0;S.lOk=0;$('live').textContent='–';S.mel.forEach(n=>{if(n.s>=fb-1e-6&&n.s<tb)delete n.sc});
+  S.startBeat=fb;S.endBeat=tb;S.samples=[];S.lN=0;S.lOk=0;$('live').textContent='–';$('live').parentNode.classList.add('nil');S.mel.forEach(n=>{if(n.s>=fb-1e-6&&n.s<tb)delete n.sc});
   const ci=withMic?Math.round(ts):0; // count-in beats
   S.startCtx=ctx.currentTime+.15+ci*spb();
   S.mode=withMic?'sing':'listen';S.withMic=withMic;
@@ -595,7 +598,8 @@ async function micOn(){
   catch(e){alertBox('No microphone access ('+e.message+'). Open the app in Chrome and allow the mic.');return false}
   const src=ctx.createMediaStreamSource(micStream);analyser=ctx.createAnalyser();analyser.fftSize=2048;src.connect(analyser);buf=new Float32Array(analyser.fftSize);return true;
 }
-let noteT=0;function alertBox(msg){const n=$('notice');n.textContent=msg;n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>n.classList.remove('on'),9000)}
+let noteT=0;function alertBox(msg,link){const n=$('notice'),t=$('noticeT');t.textContent=msg;if(link){const a=document.createElement('a');a.href=link[1];a.target='_blank';a.rel='noopener';a.textContent=link[0];t.append(' ',a)}n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>n.classList.remove('on'),link?15000:9000)}
+$('noticeX').onclick=()=>{clearTimeout(noteT);$('notice').classList.remove('on')};
 
 // ---------- pitch detection (YIN) ----------
 function yin(x,sr){
@@ -731,7 +735,7 @@ function frame(){
   const live=(S.withMic&&S.mode==='sing')||S.tunerOn?readPitch():null;
   const tn=S.mode!=='idle'?target(b):null,t=tn?tn.m+S.semis:null;
   if(S.mode==='sing'&&b>=S.startBeat){const sb=beatAt(ctx.currentTime-LAT),x=target(sb);S.samples.push({b:sb,m:live?live.m:null});
-    if(x){S.lN++;if(live&&Math.abs(fold(live.m,x.m+S.semis)-(x.m+S.semis))<.5)S.lOk++;if(S.lN>10)$('live').textContent=Math.round(S.lOk/S.lN*100)}}
+    if(x){S.lN++;if(live&&Math.abs(fold(live.m,x.m+S.semis)-(x.m+S.semis))<.5)S.lOk++;if(S.lN>10){$('live').textContent=Math.round(S.lOk/S.lN*100);$('live').parentNode.classList.remove('nil')}}}
   const ci=noteIdx(b),cn=ci>=0?S.mel[ci]:null,snd=!!(cn&&cn.s<=b+1e-3),nn=cn?(snd?S.mel[ci+1]:cn):null;
   if(S.mode==='idle'){markTarget(cn?cn.m+S.semis:null,nn?nn.m+S.semis:null)}else markTarget(t,nn?nn.m+S.semis:null);
   renderCue(ci,S.mode==='idle'?true:snd);
@@ -825,18 +829,27 @@ $('sample').innerHTML='<option value="" hidden selected>Sample songs</option>'+S
 function loadSample(i){const s=SAMPLES[i];const ly=s.ly?s.ly.split(' '):[];const mel=mk(s.mel).map((n,j)=>({...n,p:0,v:true,vo:'1',ly:ly[j]&&ly[j]!=='_'?ly[j]:''}));loadSong({title:s.title,bpm:s.bpm,ts:s.ts,key:s.key,notes:mel,parts:['Melody']},0)}
 $('sample').onchange=e=>{if(e.target.value==='')return;stop();loadSample(+e.target.value);e.target.value=''};
 let omrJob=0;
-// the hosted page has no recognition server; the local app does
-let HAS_SERVER=null;if(/^https?:/.test(location.protocol))fetch('api/health').then(r=>r.ok?r.json():null).then(j=>{HAS_SERVER=!!(j&&j.ok);DBX=!!(j&&j.databricks);loadProgress();if(!HAS_SERVER)$('hint').innerHTML='Import MusicXML or MIDI here. Reading PDFs, photos and numbered notation (jianpu) runs in the <a href="https://github.com/ReddWu/singing-coach">local app</a>, on your own computer.'}).catch(()=>{HAS_SERVER=false;loadProgress()});
+// recognition server: same origin when run locally; the hosted page reads its address from backend.json
+let HAS_SERVER=null,API='';
+async function findServer(){
+  const ok=async base=>{try{const r=await fetch(base+'api/health',{cache:'no-store'});const j=r.ok?await r.json():null;return j&&j.ok?j:null}catch(e){return null}};
+  let j=await ok('');
+  if(!j){try{const c=await (await fetch('backend.json',{cache:'no-store'})).json();if(c&&/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(c.api||'')){const b=c.api.replace(/\/*$/,'/');j=await ok(b);if(j)API=b}}catch(e){}}
+  HAS_SERVER=!!j;DBX=!!(j&&j.databricks);loadProgress();
+  if(!HAS_SERVER)$('hint').innerHTML='Import MusicXML or MIDI here. Reading PDFs, photos and numbered notation (jianpu) runs in the <a href="https://github.com/ReddWu/singing-coach">local app</a>, on your own computer.'
+}
+const SERVER_READY=/^https?:/.test(location.protocol)?findServer():Promise.resolve();
 async function omrImport(f){
-  if(!/^https?:/.test(location.protocol)||HAS_SERVER===false){alertBox('This page reads MusicXML and MIDI files. Reading PDFs, photos and numbered notation runs in the local app on your own computer: see github.com/ReddWu/singing-coach');return}
+  if(HAS_SERVER===null){$('omrT').textContent='Reading '+f.name;$('omrS').textContent='Waking the recognition server…';$('omrL').textContent='';$('omr').style.display='grid';await SERVER_READY;$('omr').style.display='none'}
+  if(!/^https?:/.test(location.protocol)||!HAS_SERVER){alertBox('This page reads MusicXML and MIDI files. PDFs, photos and numbered notation need the local app.',['Get it on GitHub','https://github.com/ReddWu/singing-coach']);return}
   const my=++omrJob,show=v=>$('omr').style.display=v?'grid':'none';
   $('omrT').textContent='Reading '+f.name;$('omrS').textContent='Uploading…';$('omrL').textContent='';show(true);
   try{
-    const r=await fetch('api/omr',{method:'POST',headers:{'X-Filename':encodeURIComponent(f.name)},body:f});
+    const r=await fetch(API+'api/omr',{method:'POST',headers:{'X-Filename':encodeURIComponent(f.name)},body:f});
     const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
     while(my===omrJob){
       await new Promise(ok=>setTimeout(ok,1500));if(my!==omrJob)return;
-      const q=await (await fetch('api/omr/'+j.id)).json();
+      const q=await (await fetch(API+'api/omr/'+j.id)).json();
       $('omrS').textContent=(q.stage||'')+' · '+q.elapsed+' s';$('omrL').textContent=q.last||'';
       if(q.state==='error')throw new Error(q.error);
       if(q.state==='done'){const song=parseMusicXML(q.xml);if(!song.notes.length)throw new Error('no notes were recognised');
@@ -897,11 +910,11 @@ const localTakes=()=>{try{return JSON.parse(localStorage.getItem('sx-takes')||'[
 function logTake(t){
   const a=localTakes();a.push(t);try{localStorage.setItem('sx-takes',JSON.stringify(a.slice(-800)))}catch(e){}
   PG.view='mine';
-  if(DBX)fetch('api/takes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(t)}).then(r=>r.json()).then(j=>{PG.err=j.ok?'':j.error||'write failed'}).catch(e=>{PG.err=e.message}).finally(loadProgress);
+  if(DBX)fetch(API+'api/takes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(t)}).then(r=>r.json()).then(j=>{PG.err=j.ok?'':j.error||'write failed'}).catch(e=>{PG.err=e.message}).finally(loadProgress);
   else renderProgress();
 }
 async function loadProgress(){
-  if(DBX){try{const j=await (await fetch('api/takes?user='+encodeURIComponent(UID))).json();if(j.ok){PG.remote=j.takes;PG.table=j.table;if(!PG.err)PG.err=''}else{PG.remote=null;PG.err=j.error||'read failed'}}catch(e){PG.remote=null;PG.err=e.message}}
+  if(DBX){try{const j=await (await fetch(API+'api/takes?user='+encodeURIComponent(UID))).json();if(j.ok){PG.remote=j.takes;PG.table=j.table;if(!PG.err)PG.err=''}else{PG.remote=null;PG.err=j.error||'read failed'}}catch(e){PG.remote=null;PG.err=e.message}}
   renderProgress();
 }
 // eight weeks of made-up practice, always the same numbers

@@ -3,3 +3,5 @@ __pycache__/
 *.log
 databricks.json
 *_key.txt
+*_token.txt
+hf_token*

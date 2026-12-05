@@ -4,10 +4,16 @@
 Usage:  python3 server.py [port]     (default 5173, binds 127.0.0.1)
 Needs:  uv (https://docs.astral.sh/uv/). homr reads the notes, RapidOCR reads the lyrics (Chinese and English), PyMuPDF renders PDFs. All run locally, no API key.
 """
-import http.server, json, os, shutil, subprocess, sys, tempfile, threading, time, uuid, glob, urllib.parse
+import http.server, json, os, re, shutil, subprocess, sys, tempfile, threading, time, uuid, glob, urllib.parse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 5173
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT") or 5173)
+# Hosted mode (VOICELINE_PUBLIC=1): listens on every interface, answers only the API, and lets the hosted page call it.
+PUBLIC = os.environ.get("VOICELINE_PUBLIC") == "1"
+ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("VOICELINE_ORIGINS", "https://reddwu.github.io").split(",") if o.strip()]
+MAX_BYTES = (25 if PUBLIC else 60) * 1024 * 1024
+MAX_RUNNING = 2 if PUBLIC else 4
+PRIVATE_FILES = re.compile(r"(^|/)(\.|databricks\.json$|[^/]*_(key|token)\.txt$|[^/]*\.(py|log|toml)$|Dockerfile$)", re.I)
 UVX = shutil.which("uvx") or os.path.expanduser("~/.local/bin/uvx")
 UV = shutil.which("uv") or os.path.expanduser("~/.local/bin/uv")
 HOMR = os.environ.get("HOMR_CMD", f"{UVX} --python 3.12 --from homr[cpu] homr --no-title").split()
@@ -89,6 +95,7 @@ def work(job, path, workdir):
         job["state"] = "error"; job["error"] = str(e)
     finally:
         job["t1"] = time.time()
+        shutil.rmtree(workdir, ignore_errors=True)
 
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -98,7 +105,17 @@ class H(http.server.SimpleHTTPRequestHandler):
     def send_json(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code); self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(b))); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(b)
+        self.send_header("Content-Length", str(len(b))); self.send_header("Cache-Control", "no-store"); self.cors(); self.end_headers(); self.wfile.write(b)
+
+    def cors(self):
+        origin = (self.headers.get("Origin") or "").rstrip("/")
+        if origin and (origin in ORIGINS or re.match(r"^http://(localhost|127\.0\.0\.1)(:\d+)?$", origin)):
+            self.send_header("Access-Control-Allow-Origin", origin); self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Filename")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS"); self.send_header("Access-Control-Max-Age", "86400")
+
+    def do_OPTIONS(self):
+        self.send_response(204); self.cors(); self.send_header("Content-Length", "0"); self.end_headers()
 
     def do_POST(self):
         if self.path == "/api/takes":  # one finished take -> the Databricks practice log
@@ -117,8 +134,13 @@ class H(http.server.SimpleHTTPRequestHandler):
         if self.path != "/api/omr":
             return self.send_json({"error": "not found"}, 404)
         n = int(self.headers.get("Content-Length") or 0)
-        if n <= 0 or n > 60 * 1024 * 1024:
-            return self.send_json({"error": "file is empty or larger than 60 MB"}, 400)
+        if n <= 0 or n > MAX_BYTES:
+            return self.send_json({"error": f"file is empty or larger than {MAX_BYTES >> 20} MB"}, 400)
+        now = time.time()
+        for k in [k for k, j in JOBS.items() if j.get("t1") and now - j["t1"] > 1800]:
+            JOBS.pop(k, None)
+        if sum(1 for j in JOBS.values() if j["state"] == "running") >= MAX_RUNNING:
+            return self.send_json({"error": "the server is busy reading other scores, try again in a minute"}, 429)
         name = urllib.parse.unquote(self.headers.get("X-Filename") or "score.png")
         ext = os.path.splitext(name)[1].lower()
         if ext not in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp"):
@@ -165,6 +187,9 @@ class H(http.server.SimpleHTTPRequestHandler):
             except Exception:  # noqa
                 dbx = False
             return self.send_json({"ok": True, "uvx": bool(shutil.which("uvx") or os.path.exists(UVX)), "databricks": dbx})
+        path = urllib.parse.unquote(urllib.parse.urlparse(self.path).path)
+        if PUBLIC or PRIVATE_FILES.search(path):  # hosted mode serves no files; locally, never hand out code, keys or dotfiles
+            return self.send_json({"error": "not found"}, 404)
         return super().do_GET()
 
     def log_message(self, fmt, *a):
@@ -173,6 +198,6 @@ class H(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), H)
+    srv = http.server.ThreadingHTTPServer(("0.0.0.0" if PUBLIC else "127.0.0.1", PORT), H)
     print(f"Voiceline running at http://localhost:{PORT}/  (homr: {' '.join(HOMR)})", flush=True)
     srv.serve_forever()
