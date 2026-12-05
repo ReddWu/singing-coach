@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Voiceline mock</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E4E4E0;--panel:#EDEDEA;--edge:#C9C9C4;--ink:#141414;--mute:#6E6E69;--or:#FF5A1F;--blue:#5B8CFF;--scr:#121212;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Inter Tight",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 var(--sans);width:1440px;height:900px;overflow:hidden}
+.top{height:64px;display:flex;align-items:center;gap:20px;padding:0 40px}
+.dot{width:18px;height:18px;border-radius:50%;background:var(--or)}
+.top b{font:700 19px var(--sans);letter-spacing:-.02em}
+.song{margin-left:28px;display:flex;align-items:baseline;gap:14px}
+.song h1{margin:0;font:600 19px var(--sans);letter-spacing:-.01em}
+.song span,.r span{font:400 12px var(--mono);color:var(--mute)}
+.r{margin-left:auto;display:flex;align-items:center;gap:18px}
+.r .chip{font:500 12px var(--mono);color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:7px 10px;background:var(--panel)}
+.r .chip i{font-style:normal;color:var(--or)}
+.r .imp{font:500 12px var(--mono);background:var(--ink);color:#fff;border-radius:4px;padding:8px 12px}
+.chassis{margin:0 40px;background:var(--panel);border-radius:14px;padding:14px;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 var(--edge),0 1px 0 var(--edge)}
+.screen{position:relative;height:468px;background:var(--scr);border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px #000,inset 0 2px 12px #000}
+.screen svg{position:absolute;inset:0}
+.hud{position:absolute;top:22px;right:28px;text-align:right;color:#fff}
+.hud .n{font:700 84px/0.9 var(--sans);letter-spacing:-.04em}.hud .n small{font:500 18px var(--mono);color:#8a8a85;letter-spacing:0;margin-left:10px}
+.hud .v{font:500 13px var(--mono);color:var(--blue);margin-top:10px}
+.meter{position:relative;width:240px;height:18px;margin:14px 0 0 auto}
+.meter::before{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:#333}
+.meter .ok{position:absolute;left:96px;width:48px;top:6px;height:6px;background:#2b3d6b;border-radius:3px}
+.meter .m{position:absolute;left:131px;top:0;width:4px;height:18px;background:var(--blue);border-radius:2px;box-shadow:0 0 12px var(--blue)}
+.stat{position:absolute;top:24px;left:28px;font:400 12px var(--mono);color:#8a8a85;display:flex;gap:22px}.stat b{color:#fff;font-weight:500}
+.lyric{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:600 30px var(--sans);color:#5c5c58;letter-spacing:-.01em}
+.lyric b{color:#fff}.lyric i{font-style:normal;color:var(--or)}
+.bar{display:flex;align-items:center;gap:26px;padding:16px 6px 4px}
+.key{font:500 13px var(--mono);height:44px;min-width:44px;padding:0 14px;border-radius:6px;background:#F7F7F5;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 0 var(--edge),inset 0 1px 0 #fff;border:1px solid var(--edge)}
+.sing{height:60px;padding:0 34px 0 28px;background:var(--or);color:#fff;border-color:#D8430F;box-shadow:0 3px 0 #C23A0B,inset 0 1px 0 #ff8a5c;font:700 17px var(--sans);gap:12px;letter-spacing:.02em}
+.sing::before{content:"";border-left:13px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.grp{display:flex;align-items:center;gap:8px}.grp>label{font:400 11px var(--mono);color:var(--mute);margin-right:6px}
+.lcd{font:500 13px var(--mono);height:44px;padding:0 16px;border-radius:6px;background:var(--scr);color:#fff;display:inline-flex;align-items:center;gap:10px;min-width:150px;justify-content:center}
+.lcd i{font-style:normal;color:var(--or)}
+.sp{margin-left:auto}
+.keys{margin:14px 40px 0;height:150px;position:relative;background:var(--panel);border-radius:14px;padding:12px 14px 14px;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 var(--edge),0 1px 0 var(--edge)}
+.kb{position:relative;display:flex;height:100%;gap:2px}
+.w{flex:1;background:#FBFBFA;border-radius:0 0 5px 5px;box-shadow:inset 0 -5px 0 #DADAD5;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;font:500 12px var(--mono);color:#9a9a94}
+.w.t{background:var(--or);box-shadow:inset 0 -5px 0 #C23A0B;color:#fff;font:700 20px var(--mono)}
+.w.n{color:var(--or);font-weight:700}
+.b{position:absolute;top:0;height:58%;background:#1b1b1b;border-radius:0 0 4px 4px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;font:500 10px var(--mono);color:#777;box-shadow:inset 0 -4px 0 #000}
+</style></head><body>
+<div class="top"><div class="dot"></div><b>voiceline</b>
+ <div class="song"><h1>Ode to Joy ▾</h1><span>beethoven · key of c · 96 bpm</span></div>
+ <div class="r"><span class="chip">your range A2–E4 · <i>fits as written</i></span><span class="imp">+ import score</span></div></div>
+<div class="chassis">
+ <div class="screen"><svg id="s" viewBox="0 0 1332 468" width="1332" height="468"></svg>
+  <div class="stat"><span>bar <b>2</b> / 16</span><span>in tune <b>93%</b></span><span>timing <b>on the beat</b></span></div>
+  <div class="hud"><div class="n">F4<small>fa</small></div><div class="meter"><div class="ok"></div><div class="m"></div></div><div class="v">+12 cents · right on it</div></div>
+  <div class="lyric">Joy‑ful, joy‑ful, <b>we a‑</b><i>dore</i> Thee</div>
+ </div>
+ <div class="bar"><span class="key sing">Sing</span><span class="key">listen first</span>
+  <div class="grp"><label>key</label><span class="key">−</span><span class="lcd">C · original</span><span class="key">+</span></div>
+  <div class="grp"><label>tempo</label><span class="key">−</span><span class="lcd">96 bpm</span><span class="key">+</span></div>
+  <span class="key sp">keys ▴</span><span class="key">settings</span></div>
+</div>
+<div class="keys"><div class="kb" id="kb"></div></div>
+<script>
+const N=[[0,64],[1,64],[2,65],[3,67],[4,67],[5,65],[6,64],[7,62],[8,60],[9,60],[10,62],[11,64],[12,64,1.5],[13.5,62,.5],[14,62,2],[16,64],[17,64]];
+const SOL={60:'do',62:'re',64:'mi',65:'fa',67:'sol'},cur=5.45,ppb=92,nowX=400,lo=58,hi=69,tp=92,bot=392,rh=(bot-tp)/(hi-lo+1);
+const X=b=>nowX+(b-cur)*ppb,Y=m=>bot-(m-lo+.5)*rh;let h='';
+for(let m=lo;m<=hi;m++)if([1,3,6,8,10].includes(m%12))h+=`<rect x="0" y="${Y(m)-rh/2}" width="1332" height="${rh}" fill="#181818"/>`;
+for(let b=0;b<20;b+=4)h+=`<line x1="${X(b)}" x2="${X(b)}" y1="${tp-10}" y2="${bot+6}" stroke="#2a2a2a"/>`;
+for(const [s,m,d=1] of N){const past=s+d<=cur,act=s<=cur&&cur<s+d,x=X(s)+2,w=d*ppb-5;
+ h+=`<rect x="${x}" y="${Y(m)-10}" width="${w}" height="20" rx="4" fill="${act?'#fff':past?'#262626':'#4a4a46'}"/>`;
+ if(!past)h+=`<text x="${act?nowX+18:x+9}" y="${Y(m)+4.5}" font-family="JetBrains Mono" font-weight="${act?700:500}" font-size="12" fill="${act?'#121212':'#d6d6d0'}">${SOL[m]}</text>`}
+// voice line
+const pts=[];for(let b=-.6;b<=cur;b+=.05){let t=null;for(const [s,m,d=1] of N)if(b>=s+.06&&b<s+d-.04)t=m;if(t===null){pts.push(null);continue}
+ const off=(b>3&&b<4.1?.55:0)+(b>4&&b<4.6?.3:0)+Math.sin(b*9)*.07+.1;pts.push([X(b),Y(t+off),off>.4])}
+let seg=[],ok=null;const flush=()=>{if(seg.length>1)h+=`<polyline points="${seg.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${ok?'#5B8CFF':'#FF5A1F'}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#g)"/>`;seg=[]};
+for(const p of pts){if(!p){flush();continue}if(ok!==!p[2]){flush();ok=!p[2]}seg.push(p)}flush();
+h=`<defs><filter id="g" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`+h;
+h+=`<line x1="${nowX}" x2="${nowX}" y1="${tp-14}" y2="${bot+10}" stroke="#fff" stroke-width="2"/>`;
+const lp=pts.filter(Boolean).pop();h+=`<circle cx="${nowX}" cy="${lp[1]}" r="9" fill="#5B8CFF" stroke="#fff" stroke-width="3"/>`;
+document.getElementById('s').innerHTML=h;
+// keys
+const W='zxcvbnmqwertyui'.split(''),BL={0:'s',1:'d',3:'g',4:'h',5:'j',7:'2',8:'3',10:'5',11:'6',12:'7'};let k='';
+W.forEach((c,i)=>k+=`<div class="w${c==='r'?' t':c==='e'?' n':''}">${c}</div>`);
+const ww=100/15;for(const i in BL)k+=`<div class="b" style="left:calc(${(+i+1)*ww}% - 22px);width:44px">${BL[i]}</div>`;
+document.getElementById('kb').innerHTML=k;
+</script></body></html>
