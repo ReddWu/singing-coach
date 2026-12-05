@@ -198,6 +198,6 @@ class H(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    srv = http.server.ThreadingHTTPServer(("0.0.0.0" if PUBLIC else "127.0.0.1", PORT), H)
+    srv = http.server.ThreadingHTTPServer((os.environ.get("VOICELINE_HOST") or ("0.0.0.0" if PUBLIC else "127.0.0.1"), PORT), H)
     print(f"Voiceline running at http://localhost:{PORT}/  (homr: {' '.join(HOMR)})", flush=True)
     srv.serve_forever()
