@@ -49,6 +49,18 @@ def work(job, path, workdir):
             images = sorted(glob.glob(os.path.join(pages, "*.png")))
             if rc != 0 or not images:
                 raise RuntimeError("could not render the PDF")
+        # Jianpu (numbered notation, often printed under guitar tab) has no staff for homr to read: try it first.
+        job["stage"] = "Looking at the notation"
+        jp_out = os.path.join(workdir, "jianpu.musicxml")
+        summary = []
+        rc = run([UV, "run", "--quiet", "--python", "3.12", "--with", "rapidocr_onnxruntime", "python", os.path.join(ROOT, "jianpu.py"), jp_out] + images, job, workdir, keep=summary)
+        info = json.loads(summary[-1]) if rc == 0 and summary else {}
+        if info.get("jianpu") and os.path.exists(jp_out):
+            with open(jp_out, encoding="utf-8") as f:
+                job["xml"] = f.read()
+            job["kind"] = "jianpu"; job["lyricsCount"] = info.get("lyrics", 0)
+            job["state"] = "done"; job["stage"] = "Done"
+            return
         xmls = []
         for i, img in enumerate(images):
             job["stage"] = f"Reading notes, page {i+1} of {len(images)} (the first run downloads models and can take a few minutes)"
@@ -122,6 +134,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 out["xml"] = job["xml"]
                 out["lyricsError"] = job.get("lyricsError")
                 out["lyricsCount"] = job.get("lyricsCount", 0)
+                out["kind"] = job.get("kind", "staff")
             return self.send_json(out)
         if self.path == "/api/health":
             return self.send_json({"ok": True, "uvx": bool(shutil.which("uvx") or os.path.exists(UVX))})

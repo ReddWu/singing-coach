@@ -4,6 +4,7 @@ A browser singing coach: import a score, play it back as melody + accompaniment,
 
 ## Features
 - Import MusicXML / .mxl / MIDI, or **PDF / photos of printed sheet music** (local OMR with [homr](https://github.com/liebharc/homr); Chinese and English lyrics read with [RapidOCR](https://github.com/RapidAI/RapidOCR) and matched to notes by their position on the page; no API key, fully offline after first run)
+- **Jianpu (numbered notation)** sheets are read too, including guitar-tab sheets with a jianpu melody line: digits, octave dots, duration underlines, dashes, ties, `1=E` key and tempo come from image analysis (`jianpu.py`), lyrics from OCR
 - The part that carries lyrics is picked as the melody to sing; other parts become the accompaniment (auto chords if the score has none)
 - Transpose ±octave / ±semitone, tempo 40–160 %, bar-range looping, metronome
 - Live pitch detection (YIN) on a scrolling piano roll with movable-do (solfège) labels; octave-tolerant scoring

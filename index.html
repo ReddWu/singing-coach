@@ -186,7 +186,8 @@ body[data-screen=light] .stage{background:var(--paper);color:var(--ink);box-shad
 .hudrow{position:absolute;left:0;right:0;top:0;height:92px;display:flex;align-items:center;gap:30px;padding:0 24px 0 22px;pointer-events:none}
 .hudrow .n{display:flex;align-items:baseline;gap:8px;min-width:140px}
 .hudrow .n b{font:700 58px/1 var(--sans);letter-spacing:-.04em}
-.hudrow .n small{font:500 15px var(--num);opacity:.55}
+.hudrow .n small{font:500 15px var(--num);opacity:.55;white-space:nowrap}
+.hudrow .n.wait b{opacity:.35}
 .tune{display:flex;flex-direction:column;gap:8px}
 .meter{position:relative;width:240px;height:16px}
 .meter::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:currentColor;opacity:.2}
@@ -309,7 +310,7 @@ body[data-screen=light] .stage{background:var(--paper);color:var(--ink);box-shad
   </div>
   <div class="case"><div id="piano"></div></div>
 </section>
-<p class="hint">Import MusicXML, MIDI, a PDF or a photo of printed sheet music. Notes and lyrics are read on this machine.</p>
+<p class="hint">Import MusicXML, MIDI, a PDF or a photo of printed sheet music, staff or numbered notation (jianpu). Notes and lyrics are read on this machine.</p>
 
 <section id="result">
   <div class="rhead"><h2>This take</h2><b id="rScore">–</b><span id="hist"></span></div>
@@ -482,7 +483,9 @@ function loadSong(song,mpi){
   if(song.key===null||song.key===undefined)song.key=estimateKey(S.mel);
   const endB=Math.max(...song.notes.map(n=>n.s+n.d));
   S.total=endB;S.autoAcc=autoChords(S.mel,song.key,song.ts,endB);
-  $('accSrc').value=S.acc.length?'score':'auto';
+  // a score whose other parts only cover a few bars (an intro, an interlude) still gets auto chords under the singing
+  S.sparse=S.acc.length>0&&new Set(S.acc.map(n=>Math.floor(n.s/song.ts))).size<.5*Math.ceil(endB/song.ts);
+  $('accSrc').value=S.acc.length&&!S.sparse?'score':'auto';
   const med=S.mel.map(n=>n.m).sort((a,b)=>a-b)[S.mel.length>>1]||60;
   S.tonicRef=med-(((med-song.key)%12+12)%12);
   $('title').textContent=song.title;
@@ -534,7 +537,7 @@ function start(withMic){
   sched=setInterval(tick,25);tick();
   $('go').textContent='Stop';$('go').classList.add(withMic?'rec':'stp');$('listen').textContent=withMic?'Just listen':'Stop';
 }
-function accNotes(){const src=$('accSrc').value;return src==='off'?[]:src==='auto'?S.autoAcc:S.acc}
+function accNotes(){const src=$('accSrc').value;return src==='off'?[]:src==='auto'?(S.sparse?[...S.autoAcc,...S.acc].sort((a,b)=>a.s-b.s):S.autoAcc):S.acc}
 function tick(){
   const ahead=ctx.currentTime+.2,vm=+$('vMel').value/100,va=+$('vAcc').value/100,sp=spb(),tr=S.semis;
   while(S.qi<S.qMel.length&&timeAt(S.qMel[S.qi].s)<ahead){const n=S.qMel[S.qi++];voice(n.m+tr,timeAt(n.s),Math.min(n.d,S.endBeat-n.s)*sp,'mel',vm)}
@@ -653,7 +656,8 @@ function draw(cur,live){
   // the roll sits between the HUD row (top) and the lyric line (bottom)
   const PT=W<600?74:98,PB=W<600?62:84,ph=H-PT-PB;
   const tr=S.semis,ms=S.mel.map(n=>n.m+tr),mn=Math.min(...ms),mx=Math.max(...ms);let lo=mn-2,hi=mx+2;
-  if(live&&live.m){const lm=$('fold').checked&&cur.t?fold(live.m,cur.t):live.m;if(lm<lo)lo=Math.floor(lm)-1;if(lm>hi)hi=Math.ceil(lm)+1;lo=Math.max(lo,mn-14);hi=Math.min(hi,mx+14)}
+  if(S.sparse){const as=S.acc.map(n=>n.m+tr);lo=Math.max(mn-7,Math.min(lo,Math.min(...as)-1));hi=Math.min(mx+7,Math.max(hi,Math.max(...as)+1))}
+  if(live&&live.m&&(cur.t||S.mode==='idle')){const lm=$('fold').checked&&cur.t?fold(live.m,cur.t):live.m;if(lm<lo)lo=Math.floor(lm)-1;if(lm>hi)hi=Math.ceil(lm)+1;lo=Math.max(lo,mn-14);hi=Math.min(hi,mx+14)}
   const gut=GUT,rows=hi-lo+1,rh=ph/rows,ppb=PPB(),nowX=gut+(W-gut)*.24;
   const X=b=>nowX+(b-cur.b)*ppb,Y=m=>PT+ph-(m-lo+.5)*rh;
   for(let m=lo;m<=hi;m++){const pc=((m%12)+12)%12;if([1,3,6,8,10].includes(pc)){g.fillStyle=C.row;g.fillRect(gut,Y(m)-rh/2,W-gut,rh)}
@@ -665,12 +669,14 @@ function draw(cur,live){
   for(let b=Math.max(0,Math.ceil(b0/ts)*ts);b<=b1;b+=ts){const x=X(b);g.strokeStyle=C.bar;g.beginPath();g.moveTo(x,PT-16);g.lineTo(x,PT+ph);g.stroke();g.fillStyle=C.lab;g.textBaseline='top';g.fillText(Math.round(b/ts)+1,x+5,PT-15)}
   // practice range shade
   const fb=(+$('from').value-1)*ts,tb=(+$('to').value)*ts;g.fillStyle=C.shade;if(X(fb)>gut)g.fillRect(gut,PT,X(fb)-gut,ph);if(X(tb)<W)g.fillRect(X(tb),PT,W-X(tb),ph);
+  // an intro or interlude played by the instrument: outlined, not to be sung
+  if(S.sparse){g.strokeStyle=C.note;g.lineWidth=1.5;for(const n of S.acc){if(n.s+n.d<b0||n.s>b1||n.m+tr<lo||n.m+tr>hi)continue;const h=Math.min(30,Math.max(6,rh*.78));rr(X(n.s)+1,Y(n.m+tr)-h/2+1,Math.max(3,n.d*ppb-5),h-2,Math.min(5,h/2));g.stroke()}}
   for(const n of S.mel){if(n.s+n.d<b0||n.s>b1)continue;const x=X(n.s),w=Math.max(3,n.d*ppb-3),y=Y(n.m+tr),h=Math.min(30,Math.max(6,rh*.78));
     const active=cur.t&&cur.t===n.m+tr&&cur.b>=n.s&&cur.b<n.s+n.d,scored=n.sc!==undefined;
     g.fillStyle=scored?col(n.sc):active?C.act:C.note;
     rr(x,y-h/2,w,h,Math.min(5,h/2));g.fill();
-    if(w>24&&h>13){g.fillStyle=scored?C.scT:active?C.actT:C.noteT;g.font='500 '+Math.min(12,h*.62)+'px JetBrains Mono, Noto Sans SC';g.textBaseline='middle';g.fillText(jp(n.m),x+7,y+.5)}
-    if(n.ly&&w>10&&rh>20){g.fillStyle=C.ly;g.font='500 12px Inter Tight, Noto Sans SC, PingFang SC, sans-serif';g.textBaseline='top';g.fillText(n.ly,x+2,y+h/2+3)}}
+    // the word to sing sits in the bar; songs without words show the sol-fa name
+    if(h>13&&(n.ly?w>14:w>24)){g.fillStyle=scored?C.scT:active?C.actT:C.noteT;g.font=n.ly?'600 '+Math.min(13,h*.72)+'px Inter Tight, Noto Sans SC, PingFang SC, sans-serif':'500 '+Math.min(12,h*.62)+'px JetBrains Mono, Noto Sans SC';g.textBaseline='middle';g.fillText(n.ly||jp(n.m),x+(n.ly?5:7),y+.5)}}
   // sung line: lights up blue while in tune
   g.lineCap='round';let prev=null;
   for(const p of S.samples){if(p.b<b0-1||p.b>b1){prev=null;continue}if(p.m===null){prev=null;continue}
@@ -693,7 +699,8 @@ function frame(){
   const ci=noteIdx(b),cn=ci>=0?S.mel[ci]:null,snd=!!(cn&&cn.s<=b+1e-3),nn=cn?(snd?S.mel[ci+1]:cn):null;
   if(S.mode==='idle'){markTarget(cn?cn.m+S.semis:null,nn?nn.m+S.semis:null)}else markTarget(t,nn?nn.m+S.semis:null);
   renderCue(ci,S.mode==='idle'?true:snd);
-  const hn=S.mode==='idle'?cn:tn;$('tNote').textContent=hn?nName(hn.m+S.semis):'–';$('tJp').textContent=hn?jp(hn.m):'';
+  const hn=S.mode==='idle'?cn:(tn||cn),wait=S.mode!=='idle'&&!tn&&!!cn;$('tNote').textContent=hn?nName(hn.m+S.semis):'–';$('tJp').textContent=hn?(wait?'next · ':'')+jp(hn.m):'';
+  if(wait!==S.wait){S.wait=wait;$('tNote').parentNode.classList.toggle('wait',wait)}
   const idl=S.mode==='idle'&&!S.samples.length&&S.viewBeat<1e-3;if(idl!==S.idl){S.idl=idl;$('stage').classList.toggle('isidle',idl)}
   const bars=Math.max(1,Math.ceil(S.total/S.song.ts-1e-6)),bn=Math.min(bars,Math.floor(Math.max(0,b)/S.song.ts+1e-6)+1);
   if(bn!==S.bn||bars!==S.bars){S.bn=bn;S.bars=bars;$('barNow').textContent=bn;$('barTot').textContent=bars}
@@ -754,7 +761,8 @@ function noteIdx(b){const M=S.mel;for(let i=0;i<M.length;i++)if(M[i].s+M[i].d>b+
 // the line at the bottom of the screen: two bars of lyrics (or sol-fa names when the song has no words)
 let lySig='';
 function renderLyric(b){
-  const ts=S.song.ts,w=2*ts,w0=Math.floor((Math.max(0,b)+1e-6)/w)*w,M=S.mel,hasLy=S.hasLy;
+  const ts=S.song.ts,w=2*ts,M=S.mel,hasLy=S.hasLy;let w0=Math.floor((Math.max(0,b)+1e-6)/w)*w;
+  if(!M.some(n=>n.s>=w0-1e-6&&n.s<w0+w-1e-6&&(!hasLy||n.ly))){const nx=M.find(n=>n.s>=w0&&(!hasLy||n.ly));if(nx)w0=Math.floor((nx.s+1e-6)/w)*w}
   const items=[];let sig=S.song.title+'|'+M.length+'|'+S.semis+'|'+w0+'|';
   for(const n of M){if(n.s<w0-1e-6||n.s>=w0+w-1e-6)continue;if(hasLy&&!n.ly)continue;const c=b>=n.s+n.d-1e-3?'past':b>=n.s-1e-3?'now':'';sig+=c[0]||'_';items.push([n,c])}
   if(sig===lySig)return;lySig=sig;let h='',cjk=false,lb=-1;
@@ -794,10 +802,10 @@ async function omrImport(f){
       $('omrS').textContent=(q.stage||'')+' · '+q.elapsed+' s';$('omrL').textContent=q.last||'';
       if(q.state==='error')throw new Error(q.error);
       if(q.state==='done'){const song=parseMusicXML(q.xml);if(!song.notes.length)throw new Error('no notes were recognised');
-        song.title=f.name.replace(/\.[^.]+$/,'');if(q.lyrics&&Object.keys(q.lyrics.measures||{}).length)song.lyr=q.lyrics;
+        if(!(q.kind==='jianpu'&&song.title&&song.title!=='Imported score'))song.title=f.name.replace(/\.[^.]+$/,'');if(q.lyrics&&Object.keys(q.lyrics.measures||{}).length)song.lyr=q.lyrics;
         loadSong(song);$('sample').value='';show(false);
         if(!S.mel.some(n=>n.ly))alertBox('Score read, but no lyrics were found'+(q.lyricsError?' ('+q.lyricsError+')':'')+'. Picked the most melody-like part; change it at the top right.');
-        else alertBox('Score read and lyrics placed on the melody. Recognition can slip, so give it a look.');
+        else alertBox((q.kind==='jianpu'?'Numbered notation read':'Score read')+' and lyrics placed on the melody. Recognition can slip, so give it a look.');
         return}
     }
   }catch(e){show(false);alertBox('Could not read the score: '+e.message)}
