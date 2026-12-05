@@ -148,7 +148,7 @@ input[type=range]{accent-color:var(--ink);width:110px}
   </div>
 </div>
 <section class="pianowrap">
-  <div class="ph"><b>键盘钢琴</b>用电脑键盘弹：A S D F G H J K L ; 是白键，W E T Y U O P 是黑键；Z / X 切换八度
+  <div class="ph"><b>键盘钢琴</b>用电脑键盘弹：下排 Z X C V B N M 是低八度（S D G H J 是黑键），上排 Q W E R T Y U I O P 是高八度（数字键是黑键）；← → 切换八度
     <button id="kbDn" aria-label="键盘低八度">‹</button><span class="val" id="kbOct">C4</span><button id="kbUp" aria-label="键盘高八度">›</button>
     <span>蜂蜜色键 = 现在该唱的音（已含移调）</span></div>
   <div id="piano"></div>
@@ -536,11 +536,13 @@ function frame(){
 
 
 // ---------- keyboard piano ----------
-const KMAP={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12,o:13,l:14,p:15,';':16};
-const KEYOF={};for(const k in KMAP)KEYOF[KMAP[k]]=k.toUpperCase();
+// 类似音乐软件的键位：下排 Z 行 = 低一个八度，上排 Q 行 + 数字键 = 高一个八度
+const KMAP={z:-12,s:-11,x:-10,d:-9,c:-8,v:-7,g:-6,b:-5,h:-4,n:-3,j:-2,m:-1,',':0,l:1,'.':2,';':3,'/':4,
+  q:0,'2':1,w:2,'3':3,e:4,r:5,'5':6,t:7,'6':8,y:9,'7':10,u:11,i:12,'9':13,o:14,'0':15,p:16,'[':17,'=':18,']':19};
+const KEYOF={};for(const k in KMAP)if(KEYOF[KMAP[k]]===undefined||/[q-y0-9]/.test(k))KEYOF[KMAP[k]]=k.toUpperCase();
 let kbBase=60;const held={},pk={};
 function renderPiano(){
-  const lo=kbBase-12,hi=kbBase+28,el=$('piano');let whites=[],html='';
+  const lo=kbBase-12,hi=kbBase+19,el=$('piano');let whites=[],html='';
   for(let m=lo;m<=hi;m++)if(![1,3,6,8,10].includes(m%12))whites.push(m);
   const ww=100/whites.length;
   whites.forEach(m=>{const k=KEYOF[m-kbBase];html+=`<div class="w" data-m="${m}">${k?`<kbd>${k}</kbd>`:''}${m%12===0?nName(m):''}</div>`});
@@ -558,7 +560,7 @@ function noteOn(m){
 function noteOff(m){const h=held[m];if(!h)return;const t=ctx.currentTime;h.g.gain.cancelScheduledValues(t);h.g.gain.setTargetAtTime(0,t,.08);h.o1.stop(t+.5);h.o2.stop(t+.5);delete held[m];pk[m]&&pk[m].classList.remove('down')}
 const typing=e=>/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range'&&e.target.type!=='checkbox';
 addEventListener('keydown',e=>{if(typing(e)||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();
-  if(k==='z'||k==='x'){if(!e.repeat){Object.keys(held).forEach(m=>noteOff(+m));kbBase=Math.max(36,Math.min(84,kbBase+(k==='z'?-12:12)));renderPiano()}return}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();if(!e.repeat){Object.keys(held).forEach(m=>noteOff(+m));kbBase=Math.max(36,Math.min(84,kbBase+(e.key==='ArrowLeft'?-12:12)));renderPiano()}return}
   if(k in KMAP){e.preventDefault();if(!e.repeat)noteOn(kbBase+KMAP[k])}});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k in KMAP)noteOff(kbBase+KMAP[k])});
 addEventListener('blur',()=>Object.keys(held).forEach(m=>noteOff(+m)));
