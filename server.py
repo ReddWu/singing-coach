@@ -12,6 +12,7 @@ UVX = shutil.which("uvx") or os.path.expanduser("~/.local/bin/uvx")
 UV = shutil.which("uv") or os.path.expanduser("~/.local/bin/uv")
 HOMR = os.environ.get("HOMR_CMD", f"{UVX} --python 3.12 --from homr[cpu] homr --no-title").split()
 JOBS = {}
+import practice_log  # noqa: E402  (Databricks practice log; inactive until databricks.json exists)
 RENDER = r'''
 import sys, pymupdf as fitz
 doc = fitz.open(sys.argv[1])
@@ -100,6 +101,19 @@ class H(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(b))); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(b)
 
     def do_POST(self):
+        if self.path == "/api/takes":  # one finished take -> the Databricks practice log
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if n <= 0 or n > 64 * 1024:
+                    return self.send_json({"ok": False, "error": "bad request"}, 400)
+                take = json.loads(self.rfile.read(n).decode("utf-8"))
+                cfg = practice_log.config()
+                if not cfg:
+                    return self.send_json({"ok": False, "error": "Databricks is not set up"}, 503)
+                practice_log.add_take(cfg, take)
+                return self.send_json({"ok": True, "table": practice_log.table(cfg)})
+            except Exception as e:  # noqa
+                return self.send_json({"ok": False, "error": str(e)[:300]}, 502)
         if self.path != "/api/omr":
             return self.send_json({"error": "not found"}, 404)
         n = int(self.headers.get("Content-Length") or 0)
@@ -136,8 +150,21 @@ class H(http.server.SimpleHTTPRequestHandler):
                 out["lyricsCount"] = job.get("lyricsCount", 0)
                 out["kind"] = job.get("kind", "staff")
             return self.send_json(out)
+        if self.path.startswith("/api/takes"):
+            try:
+                cfg = practice_log.config()
+                if not cfg:
+                    return self.send_json({"ok": False, "error": "Databricks is not set up"}, 503)
+                user = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("user", ["anon"])[0]
+                return self.send_json({"ok": True, "table": practice_log.table(cfg), "takes": practice_log.takes(cfg, user)})
+            except Exception as e:  # noqa
+                return self.send_json({"ok": False, "error": str(e)[:300]}, 502)
         if self.path == "/api/health":
-            return self.send_json({"ok": True, "uvx": bool(shutil.which("uvx") or os.path.exists(UVX))})
+            try:
+                dbx = bool(practice_log.config())
+            except Exception:  # noqa
+                dbx = False
+            return self.send_json({"ok": True, "uvx": bool(shutil.which("uvx") or os.path.exists(UVX)), "databricks": dbx})
         return super().do_GET()
 
     def log_message(self, fmt, *a):

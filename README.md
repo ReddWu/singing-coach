@@ -16,3 +16,18 @@ A browser singing coach: import a score, play it back as melody + accompaniment,
 python3 server.py 5173      # then open http://localhost:5173 in Chrome
 ```
 Needs [uv](https://docs.astral.sh/uv/) for PDF/photo import (models download on first use).
+
+## Progress over weeks (Databricks)
+
+Every finished take is logged with its pitch accuracy and rhythm score, and the Progress chart at the bottom of the page shows the weekly averages.
+
+- With no setup, takes are kept in the browser (localStorage). Until you have sung two takes the chart shows sample data, labelled as such.
+- With Databricks, `server.py` also writes each take to a table through the SQL Statement Execution API, and the chart reads from that table.
+  Create `databricks.json` next to `server.py` (it is git-ignored) and restart the server:
+
+  ```json
+  {"host": "https://<your-workspace>", "warehouse_id": "<SQL warehouse id>", "token": "<access token>"}
+  ```
+
+  `python3 practice_log.py check` creates `workspace.default.voiceline_takes` and counts its rows.
+  `python3 practice_log.py seed` writes eight weeks of sample rows (`sample = true`) so a dashboard has something to show.

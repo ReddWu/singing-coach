@@ -237,6 +237,27 @@ body[data-screen=light] .stage{background:var(--paper);color:var(--ink);box-shad
 #rScore{color:var(--ink)}
 .tb.on{color:var(--ink)}.tb.on::before{color:var(--ok)}
 .advice.move .dot{background:var(--ink)}
+/* ---------- progress chart ---------- */
+#progress{margin:14px max(3vw,16px) 48px;background:var(--paper);border-radius:10px;box-shadow:var(--emb);padding:22px;--s1:#2F5FD0;--s2:#00997A;--grid:#DCDCD8}
+.pghd{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap}
+.pghd h2{margin:0;font:700 18px var(--sans);text-transform:lowercase}
+.pgsrc{font:400 12px var(--num);color:var(--mute)}
+.pgview{margin-left:auto;display:inline-flex;gap:4px}
+.pgview .tb{min-height:32px}
+.pgsum{margin:10px 0 12px;font:400 15px/1.5 var(--sans);max-width:76ch}
+.pgsum b{font-weight:600}.pgsum .tag{font:500 11px var(--num);text-transform:lowercase;border:1px solid var(--rule);border-radius:4px;padding:2px 6px;margin-right:8px;white-space:nowrap}
+.pgleg{display:flex;gap:18px;font:400 12px var(--num);color:var(--ink);margin-bottom:4px}
+.pgleg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.pgplot{position:relative}
+#pgSvg{display:block;width:100%;height:250px;overflow:visible}
+#pgSvg text{font:400 11px var(--num);fill:var(--mute)}
+#pgSvg text.dl{fill:var(--ink);font-weight:500}
+.pgtip{position:absolute;top:8px;pointer-events:none;background:#fff;border-radius:6px;box-shadow:0 6px 18px #0003,0 0 0 1px var(--line);padding:8px 10px;font:400 12px/1.5 var(--num);white-space:nowrap;z-index:3}
+.pgtip b{display:block;font-weight:600;color:var(--ink)}.pgtip span{display:block;color:var(--mute)}.pgtip span strong{color:var(--ink);font-weight:600}
+.pgtip i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.pgtab{margin-top:10px;font:400 12px var(--num)}.pgtab summary{cursor:pointer;color:var(--mute)}
+.pgtab table{border-collapse:collapse;margin-top:8px}.pgtab th,.pgtab td{text-align:right;padding:4px 14px 4px 0;border-bottom:1px solid var(--line);font-weight:400}.pgtab th{color:var(--mute)}.pgtab th:first-child,.pgtab td:first-child{text-align:left}
+#result{margin-bottom:0}
 @media(max-width:1100px){.legend{display:none}.advice{max-width:300px}}
 @media(max-width:900px){main.chassis{display:block}.hudrow{gap:18px}.sstat{flex-direction:column;gap:2px;align-items:flex-end}.advice{max-width:none}}
 @media(max-width:600px){.stage{min-height:300px;height:52vh}.hudrow{height:70px;padding:0 12px;gap:12px}.hudrow .n{min-width:0}.hudrow .n b{font-size:38px}.meter{width:110px}.tune .you{display:none}#verdict{max-width:16ch;font-size:11px}.sstat .it{display:none}.lyric,.idle{height:60px;padding:0 12px}.lyric{font-size:19px}.idle b{font-size:17px}.idle span{font-size:11px}.ph{flex-wrap:wrap}.cue{flex-basis:100%}#piano{height:110px}.deck{gap:10px 14px}}
@@ -325,6 +346,15 @@ body[data-screen=light] .stage{background:var(--paper);color:var(--ink);box-shad
   <h3>Your coach says</h3>
   <div id="coach"></div>
   <div class="after"><button class="tb" id="speak">Read it to me</button></div>
+</section>
+
+<section id="progress">
+  <div class="pghd"><h2>Progress</h2><span class="pgsrc" id="pgSrc"></span>
+    <span class="pgview" role="group" aria-label="Which takes to chart"><button class="tb" id="pgMine">My takes</button><button class="tb" id="pgSample">Sample data</button></span></div>
+  <p class="pgsum" id="pgSum"></p>
+  <div class="pgleg" aria-hidden="true"><span><i style="background:var(--s1)"></i>Pitch accuracy</span><span><i style="background:var(--s2)"></i>Rhythm</span></div>
+  <div class="pgplot" id="pgPlot"><svg id="pgSvg" role="img"></svg><div class="pgtip" id="pgTip" hidden></div></div>
+  <details class="pgtab"><summary>Show as a table</summary><table id="pgTable"></table></details>
 </section>
 
 <div id="rangeDlg" role="dialog" aria-modal="true" aria-labelledby="rdTitle"><div class="rd">
@@ -640,6 +670,8 @@ function finish(){
   if(S.tempo<1&&score>=85)tips.push('That tempo is under control. Try nudging the speed up.');
   if(ns.every(n=>n.cov<.2))tips.splice(0,tips.length,"I could barely hear you. Check the microphone permission, or move a little closer.");
   $('coach').textContent=tips.join('\n');S.coachText=tips.join(' ');
+  if(!ns.every(n=>n.cov<.2)){const mae=offs.length?offs.reduce((a,b)=>a+Math.abs(b.o),0)/offs.length:null;
+    logTake({ts:new Date().toISOString(),user:UID,song:S.song.title,score,pitch:Math.round(pitchPct*100),rhythm:mae===null?null:Math.round(Math.max(0,100-mae/3)),cents:Math.round(avgC),off_ms:Math.round(meanOff),semis:S.semis,tempo:S.tempo,bars:bars.map(a=>a?Math.round(100*a.reduce((x,y)=>x+y,0)/a.length):null)})}
   S.history.push(score);S.history=S.history.slice(-12);try{localStorage.setItem('sx-h-'+S.song.title,JSON.stringify(S.history))}catch(e){}
   const h=S.history;$('hist').textContent=h.length>1?`Your takes: ${h.join(' → ')}${h[h.length-1]>h[h.length-2]?' · getting better':''}`:'';
   $('result').scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -794,7 +826,7 @@ function loadSample(i){const s=SAMPLES[i];const ly=s.ly?s.ly.split(' '):[];const
 $('sample').onchange=e=>{if(e.target.value==='')return;stop();loadSample(+e.target.value);e.target.value=''};
 let omrJob=0;
 // the hosted page has no recognition server; the local app does
-let HAS_SERVER=null;if(/^https?:/.test(location.protocol))fetch('api/health').then(r=>r.ok?r.json():null).then(j=>{HAS_SERVER=!!(j&&j.ok);if(!HAS_SERVER)$('hint').innerHTML='Import MusicXML or MIDI here. Reading PDFs, photos and numbered notation (jianpu) runs in the <a href="https://github.com/ReddWu/singing-coach">local app</a>, on your own computer.'}).catch(()=>{HAS_SERVER=false});
+let HAS_SERVER=null;if(/^https?:/.test(location.protocol))fetch('api/health').then(r=>r.ok?r.json():null).then(j=>{HAS_SERVER=!!(j&&j.ok);DBX=!!(j&&j.databricks);loadProgress();if(!HAS_SERVER)$('hint').innerHTML='Import MusicXML or MIDI here. Reading PDFs, photos and numbered notation (jianpu) runs in the <a href="https://github.com/ReddWu/singing-coach">local app</a>, on your own computer.'}).catch(()=>{HAS_SERVER=false;loadProgress()});
 async function omrImport(f){
   if(!/^https?:/.test(location.protocol)||HAS_SERVER===false){alertBox('This page reads MusicXML and MIDI files. Reading PDFs, photos and numbered notation runs in the local app on your own computer: see github.com/ReddWu/singing-coach');return}
   const my=++omrJob,show=v=>$('omr').style.display=v?'grid':'none';
@@ -856,6 +888,87 @@ $('speak').onclick=async()=>{
   const text=S.coachText||'';if(!text)return;
   const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=1;speechSynthesis.cancel();speechSynthesis.speak(u);
 };
+// ---------- practice log + progress chart ----------
+// Every take is kept in this browser; when the local server has Databricks set up it is also written there,
+// and the chart then reads from Databricks. Until there is real history the chart shows clearly labelled sample data.
+let DBX=false;const PG={view:null,remote:null,table:'',err:'',pts:[]};
+const UID=(()=>{try{let u=localStorage.getItem('sx-uid');if(!u){u='u'+Math.random().toString(36).slice(2,10);localStorage.setItem('sx-uid',u)}return u}catch(e){return 'anon'}})();
+const localTakes=()=>{try{return JSON.parse(localStorage.getItem('sx-takes')||'[]')}catch(e){return[]}};
+function logTake(t){
+  const a=localTakes();a.push(t);try{localStorage.setItem('sx-takes',JSON.stringify(a.slice(-800)))}catch(e){}
+  PG.view='mine';
+  if(DBX)fetch('api/takes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(t)}).then(r=>r.json()).then(j=>{PG.err=j.ok?'':j.error||'write failed'}).catch(e=>{PG.err=e.message}).finally(loadProgress);
+  else renderProgress();
+}
+async function loadProgress(){
+  if(DBX){try{const j=await (await fetch('api/takes?user='+encodeURIComponent(UID))).json();if(j.ok){PG.remote=j.takes;PG.table=j.table;if(!PG.err)PG.err=''}else{PG.remote=null;PG.err=j.error||'read failed'}}catch(e){PG.remote=null;PG.err=e.message}}
+  renderProgress();
+}
+// eight weeks of made-up practice, always the same numbers
+function sampleTakes(){let x=20261205;const r=()=>(x=(x*1103515245+12345)%2147483648)/2147483648,g=()=>(r()+r()+r()+r()-2)*1.7;
+  const out=[],now=Date.now(),W=8;for(let w=0;w<W;w++){const f=w/(W-1),k=3+Math.floor(r()*3);for(let i=0;i<k;i++){
+    const ts=new Date(now-((W-1-w)*7+Math.floor(r()*7))*864e5-r()*3e7).toISOString();
+    const pitch=Math.max(20,Math.min(99,Math.round(56+31*Math.pow(f,.8)+g()*5))),rhythm=Math.max(20,Math.min(99,Math.round(52+30*Math.pow(f,1.2)+g()*6)));
+    out.push({ts,song:'Ode to Joy (Beethoven)',score:Math.round(.75*pitch+.25*rhythm),pitch,rhythm,sample:true})}}
+  return out.sort((a,b)=>a.ts<b.ts?-1:1)}
+const pgDay=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const pgFmt=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+function renderProgress(){
+  const all=PG.remote||localTakes(),mine=all.filter(t=>!t.sample),rs=all.filter(t=>t.sample),sample=rs.length?rs:sampleTakes();
+  if(PG.view===null)PG.view=mine.length>=2?'mine':'sample';
+  const isS=PG.view==='sample',rows=(isS?sample:mine).filter(t=>t.ts&&t.pitch!=null);
+  $('pgMine').classList.toggle('on',!isS);$('pgSample').classList.toggle('on',isS);
+  $('pgSrc').textContent=PG.remote?'Stored in Databricks · '+PG.table:DBX&&PG.err?'Databricks: '+PG.err+' · showing the copy in this browser':'Stored in this browser';
+  // one point per week once there are two weeks of history, per day before that
+  const t0=rows.length?new Date(rows[0].ts):new Date(),t1=rows.length?new Date(rows[rows.length-1].ts):new Date(),weekly=t1-t0>=13*864e5;
+  const B=new Map();for(const t of rows){let d=pgDay(new Date(t.ts));if(weekly)d=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7));const k=+d;if(!B.has(k))B.set(k,{d,p:[],r:[]});const b=B.get(k);b.p.push(t.pitch);if(t.rhythm!=null)b.r.push(t.rhythm)}
+  const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+  const pts=[...B.values()].sort((a,b)=>a.d-b.d).map(b=>({d:b.d,n:b.p.length,p:avg(b.p),r:avg(b.r)}));PG.pts=pts;PG.weekly=weekly;
+  // summary sentence
+  const sum=$('pgSum');sum.textContent='';
+  if(isS){const tag=document.createElement('span');tag.className='tag';tag.textContent='Sample data';sum.append(tag)}
+  const unit=weekly?'week':'day',f=pts[0],l=pts[pts.length-1];
+  if(!pts.length)sum.append('No takes yet. Press Sing, finish a take, and it lands here.');
+  else if(pts.length===1)sum.append(`${f.n} take${f.n>1?'s':''} so far, pitch accuracy ${f.p}%${f.r!=null?', rhythm '+f.r:''}. Practise on another day and the line starts.`);
+  else{sum.append(isS?'Made-up practice, to show what the chart looks like: ':'');const b=document.createElement('b');b.textContent=`pitch accuracy ${f.p} → ${l.p}`+(f.r!=null&&l.r!=null?`, rhythm ${f.r} → ${l.r}`:'');sum.append(b,` over ${pts.length} ${unit}s, ${rows.length} takes.`+(isS?' Your own takes replace it once you have sung two.':''))}
+  // table view
+  const tb=$('pgTable');tb.textContent='';const hr=tb.insertRow();[weekly?'Week of':'Day','Takes','Pitch accuracy','Rhythm'].forEach(h=>{const th=document.createElement('th');th.textContent=h;hr.append(th)});
+  pts.forEach(p=>{const r=tb.insertRow();[pgFmt(p.d),p.n,p.p+'%',p.r==null?'–':p.r].forEach(v=>r.insertCell().textContent=v)});
+  drawProgress();
+}
+function drawProgress(){
+  const svg=$('pgSvg'),pts=PG.pts,Wd=Math.max(300,$('pgPlot').clientWidth),Hh=250,L=34,R=Wd<520?64:118,T=12,Bm=26,pw=Wd-L-R,ph=Hh-T-Bm;
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${Hh}`);svg.setAttribute('aria-label','Pitch accuracy and rhythm score per '+(PG.weekly?'week':'day')+'. The same numbers are in the table below.');
+  const NS='http://www.w3.org/2000/svg',el=(n,a,txt)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e};
+  svg.textContent='';
+  const y=v=>T+ph*(1-v/100),t0=pts.length?+pts[0].d:0,t1=pts.length?+pts[pts.length-1].d:1,x=p=>pts.length<2?L+pw/2:L+pw*(+p.d-t0)/(t1-t0);
+  for(const v of [0,25,50,75,100]){svg.append(el('line',{x1:L,x2:L+pw,y1:y(v),y2:y(v),stroke:'var(--grid)','stroke-width':1}),el('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},v))}
+  const step=Math.max(1,Math.ceil(pts.length/(pw/70)));pts.forEach((p,i)=>{if(i%step===0||i===pts.length-1&&(pts.length-1)%step>=step/2)svg.append(el('text',{x:x(p),y:Hh-6,'text-anchor':'middle'},pgFmt(p.d)))});
+  PG.x=x;PG.geo={L,pw,T,ph,Wd};
+  const cross=el('line',{y1:T,y2:T+ph,stroke:'#141414','stroke-width':1,opacity:0,id:'pgCross'});svg.append(cross);
+  const series=[['p','var(--s1)','Pitch'],['r','var(--s2)','Rhythm']],ends=[];
+  for(const [k,c,name] of series){const ps=pts.filter(p=>p[k]!=null);if(!ps.length)continue;
+    if(ps.length>1)svg.append(el('path',{d:ps.map((p,i)=>(i?'L':'M')+x(p).toFixed(1)+' '+y(p[k]).toFixed(1)).join(' '),fill:'none',stroke:c,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+    ps.forEach(p=>svg.append(el('circle',{cx:x(p),cy:y(p[k]),r:4,fill:c,stroke:'var(--paper)','stroke-width':2})));
+    const last=ps[ps.length-1];ends.push({k,c,name,x:x(last),y:y(last[k]),v:last[k]})}
+  // direct labels at the line ends; when the two ends sit close, spread the labels and tie each to its line with a leader
+  ends.sort((a,b)=>a.y-b.y);ends.forEach(e=>e.ly=e.y);if(ends.length===2&&ends[1].y-ends[0].y<16){const m=(ends[0].y+ends[1].y)/2;ends[0].ly=m-9;ends[1].ly=m+9}
+  for(const e of ends){const lx=e.x+12;if(Math.abs(e.ly-e.y)>1)svg.append(el('line',{x1:e.x+5,y1:e.y,x2:lx+3,y2:e.ly,stroke:e.c,'stroke-width':1}));
+    svg.append(el('circle',{cx:lx+7,cy:e.ly,r:3,fill:e.c}),el('text',{x:lx+14,y:e.ly+4,class:'dl'},(Wd<520?'':e.name+' ')+e.v))}
+}
+function pgHover(ev){const pts=PG.pts,tip=$('pgTip'),cr=$('pgCross');if(!pts.length||!PG.geo){tip.hidden=true;return}
+  const r=$('pgPlot').getBoundingClientRect(),mx=ev.clientX-r.left;let best=0,bd=1e9;pts.forEach((p,i)=>{const d=Math.abs(PG.x(p)-mx);if(d<bd){bd=d;best=i}});
+  const p=pts[best],px=PG.x(p);if(cr){cr.setAttribute('x1',px);cr.setAttribute('x2',px);cr.setAttribute('opacity',.25)}
+  tip.textContent='';const h=document.createElement('b');h.textContent=(PG.weekly?'Week of ':'')+pgFmt(p.d);tip.append(h);
+  [['var(--s1)',p.p==null?'–':p.p+'%','pitch accuracy'],['var(--s2)',p.r==null?'–':p.r,'rhythm']].forEach(([c,v,l])=>{const s=document.createElement('span'),i=document.createElement('i'),st=document.createElement('strong');i.style.background=c;st.textContent=v;s.append(i,st,' '+l);tip.append(s)});
+  const n=document.createElement('span');n.textContent=p.n+' take'+(p.n>1?'s':'');tip.append(n);
+  tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(PG.geo.Wd-tw,px+(px+tw+14>PG.geo.Wd?-tw-12:12)))+'px';
+}
+$('pgPlot').addEventListener('pointermove',pgHover);$('pgPlot').addEventListener('pointerdown',pgHover);
+$('pgPlot').addEventListener('pointerleave',()=>{$('pgTip').hidden=true;const c=$('pgCross');if(c)c.setAttribute('opacity',0)});
+$('pgMine').onclick=()=>{PG.view='mine';renderProgress()};$('pgSample').onclick=()=>{PG.view='sample';renderProgress()};
+new ResizeObserver(()=>{if(PG.pts)drawProgress()}).observe($('pgPlot'));
+if(!/^https?:/.test(location.protocol))renderProgress();
 // ---------- vocal range test + key advice ----------
 const VTYPES=[['bass',40,64],['baritone',45,69],['tenor',48,72],['alto',53,77],['mezzo',57,81],['soprano',60,84]];
 let RANGE=null;try{RANGE=JSON.parse(localStorage.getItem('sx-range')||'null')}catch(e){}
