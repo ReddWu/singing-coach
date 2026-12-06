@@ -825,9 +825,14 @@ function stepCue(m){if(S.mode!=='idle'||cueM===null||m!==cueM)return;const n=S.m
 renderPiano();
 
 // ---------- events ----------
-$('sample').innerHTML='<option value="" hidden selected>Sample songs</option>'+SAMPLES.map((s,i)=>`<option value="${i}">${s.title}</option>`).join('');
+// the last score imported in this browser stays in this browser only (localStorage), and opens first next time
+function lastSong(){try{const j=JSON.parse(localStorage.getItem('sx-last')||'null');return j&&j.notes&&j.notes.length?j:null}catch(e){return null}}
+function keepLast(song){try{localStorage.setItem('sx-last',JSON.stringify(song))}catch(e){}sampleMenu()}
+function sampleMenu(){const l=lastSong(),o=document.createElement('option');$('sample').innerHTML='<option value="" hidden selected>Sample songs</option>'+SAMPLES.map((s,i)=>`<option value="${i}">${s.title}</option>`).join('');
+  if(l){o.value='last';o.textContent='My last import: '+(l.title||'score');$('sample').append(o)}}
+sampleMenu();
 function loadSample(i){const s=SAMPLES[i];const ly=s.ly?s.ly.split(' '):[];const mel=mk(s.mel).map((n,j)=>({...n,p:0,v:true,vo:'1',ly:ly[j]&&ly[j]!=='_'?ly[j]:''}));loadSong({title:s.title,bpm:s.bpm,ts:s.ts,key:s.key,notes:mel,parts:['Melody']},0)}
-$('sample').onchange=e=>{if(e.target.value==='')return;stop();loadSample(+e.target.value);e.target.value=''};
+$('sample').onchange=e=>{const v=e.target.value;if(v==='')return;stop();const l=v==='last'?lastSong():null;if(l)loadSong(l);else if(v!=='last')loadSample(+v);e.target.value=''};
 let omrJob=0;
 // recognition server: same origin when run locally; the hosted page reads its address from backend.json
 let HAS_SERVER=null,API='';
@@ -854,7 +859,7 @@ async function omrImport(f){
       if(q.state==='error')throw new Error(q.error);
       if(q.state==='done'){const song=parseMusicXML(q.xml);if(!song.notes.length)throw new Error('no notes were recognised');
         if(!(q.kind==='jianpu'&&song.title&&song.title!=='Imported score'))song.title=f.name.replace(/\.[^.]+$/,'');if(q.lyrics&&Object.keys(q.lyrics.measures||{}).length)song.lyr=q.lyrics;
-        loadSong(song);$('sample').value='';show(false);
+        keepLast(song);loadSong(song);$('sample').value='';show(false);
         if(!S.mel.some(n=>n.ly))alertBox('Score read, but no lyrics were found'+(q.lyricsError?' ('+q.lyricsError+')':'')+'. Picked the most melody-like part; change it at the top right.');
         else alertBox((q.kind==='jianpu'?'Numbered notation read':'Score read')+' and lyrics placed on the melody. Recognition can slip, so give it a look.');
         return}
@@ -870,7 +875,7 @@ async function importFile(f){
     else song=parseMusicXML(new TextDecoder().decode(ab));
     if(!song.notes.length)throw new Error('no notes in this file');
     if(song.title==='Imported MIDI'||song.title==='Imported score')song.title=f.name.replace(/\.[^.]+$/,'');
-    loadSong(song);$('sample').value='';
+    keepLast(song);loadSong(song);$('sample').value='';
   }catch(e){alertBox('Import failed: '+e.message)}
 }
 $('file').onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=''};
@@ -1068,7 +1073,7 @@ function rdDone(){RT=null;steps(3);const b=bestShift();$('rdTitle').textContent=
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('rangeDlg').classList.contains('open'))closeRange()});
 $('rangeDlg').onclick=e=>{if(e.target.id==='rangeDlg')closeRange()};
-loadSample(0);$('tempo').oninput({target:$('tempo')});
+{const l=lastSong();let ok=false;if(l){try{loadSong(l);ok=true}catch(e){try{localStorage.removeItem('sx-last')}catch(_){}}}if(!ok)loadSample(0)}$('tempo').oninput({target:$('tempo')});
 try{if(!RANGE&&!localStorage.getItem('sx-range-seen'))setTimeout(openRange,600)}catch(e){}
 requestAnimationFrame(frame);
 window.__S=S;
